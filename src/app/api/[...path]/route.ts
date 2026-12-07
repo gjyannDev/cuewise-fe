@@ -135,6 +135,13 @@ async function forward(request: Request, { params }: ForwardContext) {
   if (upstreamType) {
     responseHeaders.set("Content-Type", upstreamType);
   }
+  // A 429's wait and a secret's `private, no-store` must reach the browser; nothing else is copied.
+  for (const name of ["Retry-After", "Cache-Control"]) {
+    const value = upstream.headers.get(name);
+    if (value) {
+      responseHeaders.set(name, value);
+    }
+  }
   return new Response(text || null, { status: upstream.status, headers: responseHeaders });
 }
 
