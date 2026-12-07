@@ -27,7 +27,9 @@ import {
 
 export const roleSchema = z.enum(ROLES, { error: "Choose a role" });
 export const levelSchema = z.enum(LEVELS, { error: "Choose a level" });
-export const interviewTypeSchema = z.enum(INTERVIEW_TYPES, { error: "Choose an interview style" });
+export const interviewTypeSchema = z.enum(INTERVIEW_TYPES, {
+  error: "Choose an interview style",
+});
 
 const questionCountMessage = `Choose between ${MIN_QUESTION_COUNT} and ${MAX_QUESTION_COUNT} questions`;
 
@@ -47,7 +49,10 @@ export const startInterviewFormSchema = z.object({
   job_description: z
     .string()
     .trim()
-    .max(JOB_DESCRIPTION_MAX_LENGTH, `Keep it under ${JOB_DESCRIPTION_MAX_LENGTH} characters`)
+    .max(
+      JOB_DESCRIPTION_MAX_LENGTH,
+      `Keep it under ${JOB_DESCRIPTION_MAX_LENGTH} characters`,
+    )
     .transform((value) => value || undefined)
     .optional(),
   // A real boolean only: cuewise-be's field is strict, so "true" or 1 would be a 422 there too.
@@ -64,11 +69,17 @@ export const jobUrlSchema = z
   .string()
   .trim()
   .min(1, "Enter a link")
-  .max(JOB_URL_MAX_LENGTH, `Keep the link under ${JOB_URL_MAX_LENGTH} characters`)
+  .max(
+    JOB_URL_MAX_LENGTH,
+    `Keep the link under ${JOB_URL_MAX_LENGTH} characters`,
+  )
   .refine((value) => {
     try {
       const url = new URL(value);
-      return (url.protocol === "http:" || url.protocol === "https:") && url.hostname !== "";
+      return (
+        (url.protocol === "http:" || url.protocol === "https:") &&
+        url.hostname !== ""
+      );
     } catch {
       return false;
     }
@@ -157,7 +168,9 @@ export const transcriptItemSchema = z.object({
   ...questionKindFields,
 });
 
-export const transcriptSchema = z.object({ items: z.array(transcriptItemSchema) });
+export const transcriptSchema = z.object({
+  items: z.array(transcriptItemSchema),
+});
 
 /**
  * The `data` of each event of POST /interviews/{id}/messages/stream, by event name (mirrors cuewise-be's
@@ -169,7 +182,11 @@ export const answerStreamEventSchemas = {
   "question.delta": z.object({ text: z.string() }),
   reset: z.object({}),
   done: answerResponseSchema,
-  error: z.object({ code: z.string(), message: z.string(), request_id: z.string().nullable() }),
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+    request_id: z.string().nullable(),
+  }),
 };
 
 /** `?session=` on /interviews. Checked before any request is made. */
@@ -197,6 +214,14 @@ export const historyOrderParamSchema = z.enum(SORT_DIRECTIONS);
 /** POST /interviews/{id}/transcriptions: what the candidate said, for them to review. It is not saved as an answer. */
 export const transcriptionResponseSchema = z.object({ text: z.string() });
 
+/** POST /interviews/{id}/live-token: where to connect and the short-lived credential. Held in memory only. */
+export const liveTokenResponseSchema = z.object({
+  url: z.string().min(1),
+  token: z.string().min(1),
+  room: z.string().min(1),
+  expires_at: z.iso.datetime({ offset: true }),
+});
+
 const criterionSchema = z.enum(FEEDBACK_CRITERIA);
 
 /** One main question's result. `scores` holds exactly its category's four criteria (cuewise-be checks that). */
@@ -205,10 +230,19 @@ export const feedbackQuestionSchema = z.object({
   category: z.enum(QUESTION_CATEGORIES),
   question: z.string(),
   // Partial: an enum-keyed record would demand all eight criteria, and a question only has four.
-  scores: z.partialRecord(criterionSchema, z.number().int().min(SCORE_MIN).max(SCORE_MAX)),
+  scores: z.partialRecord(
+    criterionSchema,
+    z.number().int().min(SCORE_MIN).max(SCORE_MAX),
+  ),
   note: z.string().nullable(),
   // The quote is verified by cuewise-be: these exact words appear in the candidate's answers to this question.
-  evidence: z.array(z.object({ criterion: criterionSchema, quote: z.string(), reason: z.string() })),
+  evidence: z.array(
+    z.object({
+      criterion: criterionSchema,
+      quote: z.string(),
+      reason: z.string(),
+    }),
+  ),
 });
 
 /**

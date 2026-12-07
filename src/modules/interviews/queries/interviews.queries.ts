@@ -70,6 +70,12 @@ export function useInterviewQuery(id: string | undefined) {
   });
 }
 
+/** Marks an interview stale and refetches it if shown (e.g. after the live-token route says it is no longer in progress). */
+export function useRefetchInterview(id: string) {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: interviewKeys.detail(id) });
+}
+
 /** The conversation so far: every shown question, then its answer and reaction. Idle without an id. */
 export function useInterviewMessagesQuery(id: string | undefined) {
   return useQuery({

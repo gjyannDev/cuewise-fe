@@ -88,6 +88,56 @@ export const MIC_CHECK_MESSAGES: Record<Exclude<MicCheck, "checking" | "ready">,
   unsupported: MIC_UNSUPPORTED_MESSAGE,
 };
 
+// --- Live call (docs/features/u8f-live-call-screen in cuewise-be) ---
+
+/** The token call is a small POST; cuewise-be answers in milliseconds, so a slow one is a failure. */
+export const LIVE_TOKEN_TIMEOUT_MS = 15_000;
+/** Wait shown for a 429 whose Retry-After is missing or unreadable (cuewise-be's limit window is a minute). */
+export const LIVE_TOKEN_DEFAULT_RETRY_SECONDS = 60;
+/** The longest wait a 429's `Retry-After` can put on "Join live" (a bad header must not lock it for hours). */
+export const LIVE_TOKEN_MAX_RETRY_SECONDS = 600;
+/** How long a connected call waits for the interviewer's agent before offering Retry (EC8). */
+export const LIVE_AGENT_WAIT_MS = 15_000;
+
+/** Token refusals (EC3–EC6). Backend text is never shown; a 429 builds its message from the wait. */
+export const LIVE_TOKEN_MESSAGES = {
+  notFound: "We couldn't find this interview.",
+  notInProgress: "This interview is no longer in progress.",
+  unavailable: "Live voice isn't available right now. You can still join with Join now.",
+} as const;
+export const liveRateLimitedMessage = (seconds: number) => `Too many attempts. Try again in ${seconds} s.`;
+
+export const LIVE_JOIN_LABEL = "Join live";
+/** How many caption lines stay on screen (the last few, newest at the bottom). */
+export const LIVE_CAPTION_LINES = 4;
+export const LIVE_CAPTIONS_LABEL = "Captions";
+export const LIVE_CAPTION_SPEAKERS = { you: "You", interviewer: "Interviewer" } as const;
+
+/** The call screen's status line while a call is being set up or running (agent states come from LiveKit). */
+export const LIVE_STATUS_LABELS = {
+  "checking-mic": "Checking your microphone…",
+  "fetching-token": "Getting ready…",
+  connecting: "Connecting…",
+  "waiting-agent": "Waiting for the interviewer…",
+  reconnecting: "Reconnecting…",
+} as const;
+export const LIVE_AGENT_STATE_LABELS = {
+  listening: "The interviewer is listening",
+  thinking: "The interviewer is thinking…",
+  speaking: "The interviewer is speaking",
+} as const;
+export const LIVE_AGENT_JOINED_LABEL = "The interviewer has joined";
+
+/** A call that ended on its own (EC8, EC9, EC11, EC16): what happened, and the one action that starts over. */
+export const LIVE_ENDED_COPY = {
+  "no-agent": { title: "The interviewer didn't join.", action: "Retry" },
+  "other-tab": { title: "You joined this interview from another tab.", action: "Use this tab" },
+  dropped: { title: "The call dropped.", action: "Rejoin" },
+  "mic-lost": { title: "Your microphone stopped.", action: "Rejoin" },
+} as const;
+export const LIVE_LEAVE_LABEL = "Leave";
+export const LIVE_BACK_LABEL = "Back to interview";
+
 /** What the room's one live region announces on each turn change (spec, Accessibility); empty means stay quiet. */
 export const ROOM_STATUS_LABELS: Record<RoomPhase, string> = {
   lobby: "",

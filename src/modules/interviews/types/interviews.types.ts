@@ -2,7 +2,12 @@ import type { z } from "zod";
 
 import type { DeviceError } from "@/lib/media";
 
-import type { FEEDBACK_CRITERIA, HISTORY_SORT_COLUMNS, SESSION_STATUSES, SORT_DIRECTIONS } from "../constants";
+import type {
+  FEEDBACK_CRITERIA,
+  HISTORY_SORT_COLUMNS,
+  SESSION_STATUSES,
+  SORT_DIRECTIONS,
+} from "../constants";
 import type {
   answerStreamEventSchemas,
   answerRequestSchema,
@@ -16,6 +21,7 @@ import type {
   jobImportResponseSchema,
   jobTextRequestSchema,
   levelSchema,
+  liveTokenResponseSchema,
   roleSchema,
   startInterviewFormSchema,
   transcriptItemSchema,
@@ -50,10 +56,15 @@ export type AnswerResponse = z.infer<typeof answerResponseSchema>;
 export type Reaction = AnswerResponse["reaction"];
 
 /** The `?session=` param after validation; plain data so a Server Component can pass it to a client one. */
-export type SessionParam = { kind: "none" } | { kind: "invalid" } | { kind: "valid"; id: string };
+export type SessionParam =
+  | { kind: "none" }
+  | { kind: "invalid" }
+  | { kind: "valid"; id: string };
 
 /** Field errors the setup form should show after a failed start. */
-export type StartInterviewFieldErrors = Partial<Record<keyof StartInterviewFormValues, string>>;
+export type StartInterviewFieldErrors = Partial<
+  Record<keyof StartInterviewFormValues, string>
+>;
 
 /** Whether the candidate has a stored résumé profile, as far as the setup form knows (it gates the toggle). */
 export type ResumeStatus = "checking" | "available" | "missing" | "error";
@@ -70,11 +81,114 @@ export type AnswerErrorResult =
 
 export type Transcription = z.infer<typeof transcriptionResponseSchema>;
 
+export type LiveToken = z.infer<typeof liveTokenResponseSchema>;
+
+/** What a refused live-token request means for the lobby: each kind has its own message and action (EC3–EC6). */
+export type LiveTokenErrorResult =
+  | { kind: "not-found"; message: string }
+  | { kind: "resync"; message: string }
+  | { kind: "rate-limited"; retryAfterSeconds: number }
+  | { kind: "unavailable"; message: string };
+
+/** Where the live call is. `idle` is the lobby (a refusal, if any, shows there). */
+export type LiveCallPhase =
+  | "idle"
+  | "checking-mic"
+  | "fetching-token"
+  | "connecting"
+  | "waiting-agent"
+  | "in-call"
+  | "reconnecting"
+  | "ended";
+
+/** Why a call ended on its own (a refusal or Leave goes back to `idle`, not here). */
+export type LiveEndReason = "no-agent" | "other-tab" | "dropped" | "mic-lost";
+
+export type LiveCallState = {
+  phase: LiveCallPhase;
+  /** Counts joins; every event carries it, so a late event from an earlier join is ignored. */
+  attempt: number;
+  agentPresent: boolean;
+  reason: LiveEndReason | null;
+  /** The last token refusal, shown in the lobby; cleared by the next join. */
+  refusal: LiveTokenErrorResult | null;
+  /** Epoch ms until which Join live stays disabled after a 429. */
+  joinDisabledUntil: number | null;
+};
+
+/** What the screen and the LiveKit adapter report. `now` comes in with the event so the reducer stays pure. */
+export type LiveCallEvent =
+  | { type: "join"; now: number }
+  | { type: "leave" }
+  | { type: "micChecked"; attempt: number; usable: boolean }
+  | { type: "tokenFetched"; attempt: number; url: string; token: string }
+  | {
+      type: "tokenRefused";
+      attempt: number;
+      result: LiveTokenErrorResult;
+      now: number;
+    }
+  | { type: "connected"; attempt: number }
+  | { type: "agentJoined"; attempt: number }
+  | { type: "agentTimeout"; attempt: number }
+  | { type: "reconnecting"; attempt: number }
+  | { type: "reconnected"; attempt: number }
+  | {
+      type: "disconnected";
+      attempt: number;
+      reason: "duplicate-identity" | "closed";
+    }
+  | { type: "micLost"; attempt: number };
+
+/** What the hook must do next. Plain data: the token appears only in `connect`, nowhere in state. */
+export type LiveCallEffect =
+  | { type: "checkMic"; attempt: number }
+  | { type: "fetchToken"; attempt: number }
+  | { type: "releaseCamera" }
+  | { type: "connect"; attempt: number; url: string; token: string }
+  | { type: "disconnect" }
+  | { type: "startAgentTimer"; attempt: number }
+  | { type: "stopAgentTimer" }
+  | { type: "refetchInterview" };
+
+/** One caption line on the call screen: held in memory only, never saved or logged. */
+export type LiveCaption = {
+  id: string;
+  speaker: "you" | "interviewer";
+  text: string;
+  final: boolean;
+};
+
+/** What LiveKit reports during one connection. The hook binds the attempt number to each call. */
+export type LivePortHandlers = {
+  onConnected: () => void;
+  onAgentJoined: () => void;
+  onReconnecting: () => void;
+  onReconnected: () => void;
+  onDisconnected: (reason: "duplicate-identity" | "closed") => void;
+  onMicLost: () => void;
+};
+
+/**
+ * The call's only door to LiveKit (implemented by `use-live-room`; tests inject a fake). `connect` resolves once the
+ * microphone is publishing and rejects if the room can't be joined; `disconnect` is safe to call at any time.
+ */
+export type LivePort = {
+  connect: (
+    url: string,
+    token: string,
+    handlers: LivePortHandlers,
+  ) => Promise<void>;
+  disconnect: () => void;
+};
+
 /**
  * What to do after a failed transcription: refetch the interview (it moved on or is gone), or show `message`.
  * Nothing was sent, so the room just goes back to the candidate's turn.
  */
-export type TranscribeErrorResult = { kind: "resync" } | { kind: "message"; message: string };
+export type TranscribeErrorResult =
+  | { kind: "resync" }
+  | { kind: "message"; message: string };
 
 /**
  * One interviewer line that can be spoken: a question (main or follow-up) or a reaction, by its stored id. The kind picks
@@ -83,7 +197,9 @@ export type TranscribeErrorResult = { kind: "resync" } | { kind: "message"; mess
 export type InterviewerLine = { kind: "question" | "reaction"; id: string };
 
 /** What to do after a failed speech fetch: refetch the interview, or show `message` (the line stays in the transcript). */
-export type SpeechErrorResult = { kind: "resync" } | { kind: "message"; message: string };
+export type SpeechErrorResult =
+  | { kind: "resync" }
+  | { kind: "message"; message: string };
 
 /** Where the room is in a turn (the spec's turn table). */
 export type RoomPhase =
@@ -125,7 +241,11 @@ export type RoomState = {
 /** Everything that moves the turn on: the candidate's actions and what the devices and the backend report back. */
 export type RoomEvent =
   | { type: "join"; current: InterviewerLine | null }
-  | { type: "speechFinished"; end: "ended" | "failed" | "blocked"; message?: string }
+  | {
+      type: "speechFinished";
+      end: "ended" | "failed" | "blocked";
+      message?: string;
+    }
   | { type: "answer" }
   | { type: "stop" }
   | { type: "cancel" }
@@ -161,10 +281,16 @@ export type RoomEffect =
  * How a transcription ended: the text, a message to show, or nothing (it was cancelled, or the interview moved on and
  * the screen is refetching).
  */
-export type TranscribeResult = { kind: "text"; text: string } | { kind: "message"; message: string } | { kind: "none" };
+export type TranscribeResult =
+  | { kind: "text"; text: string }
+  | { kind: "message"; message: string }
+  | { kind: "none" };
 
 /** How spoken lines ended. `stopped`: cut short on purpose (Answer, a replay, End), so nothing follows from it. */
-export type SpeechOutcome = { end: "ended" | "stopped" | "failed" | "blocked"; message?: string };
+export type SpeechOutcome = {
+  end: "ended" | "stopped" | "failed" | "blocked";
+  message?: string;
+};
 
 /** The lobby's microphone check: still asking, usable, not possible in this browser, or why it failed. */
 export type MicCheck = "checking" | "ready" | "unsupported" | DeviceError;
@@ -181,7 +307,10 @@ export type VoicePort = {
   /** Plays one line, muted or not: the candidate asked for it. */
   replay: (line: InterviewerLine) => Promise<SpeechOutcome>;
   stop: () => void;
-  transcribe: (recording: Blob, signal: AbortSignal) => Promise<TranscribeResult>;
+  transcribe: (
+    recording: Blob,
+    signal: AbortSignal,
+  ) => Promise<TranscribeResult>;
 };
 
 /**
@@ -215,7 +344,10 @@ type StreamSchemas = typeof answerStreamEventSchemas;
 export type AnswerStreamEventName = keyof StreamSchemas;
 /** One parsed event of a streamed answer turn. */
 export type AnswerStreamEvent = {
-  [Name in AnswerStreamEventName]: { event: Name; data: z.infer<StreamSchemas[Name]> };
+  [Name in AnswerStreamEventName]: {
+    event: Name;
+    data: z.infer<StreamSchemas[Name]>;
+  };
 }[AnswerStreamEventName];
 
 export type TranscriptItem = z.infer<typeof transcriptItemSchema>;
@@ -237,7 +369,14 @@ export type FeedbackEvidence = FeedbackQuestion["evidence"][number];
  * stored row (it may have finished). `rateLimited` only toasts. The rest pick a screen.
  */
 export type FeedbackErrorResult = {
-  kind: "poll" | "notCompleted" | "notFound" | "failed" | "unavailable" | "rateLimited" | "unknown";
+  kind:
+    | "poll"
+    | "notCompleted"
+    | "notFound"
+    | "failed"
+    | "unavailable"
+    | "rateLimited"
+    | "unknown";
 };
 
 /** Which screen the feedback page shows. */
