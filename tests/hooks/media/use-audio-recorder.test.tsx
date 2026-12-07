@@ -79,6 +79,23 @@ describe("useAudioRecorder check", () => {
     expect(media.getUserMedia).not.toHaveBeenCalled();
   });
 
+  it("a second check while one is still waiting for the microphone shares it, and reports the same result", async () => {
+    let grant!: (stream: MediaStream) => void;
+    media.getUserMedia.mockImplementationOnce(() => new Promise((resolve) => (grant = resolve)));
+    const { result } = renderRecorder();
+
+    let first!: Promise<boolean>;
+    let second!: Promise<boolean>;
+    act(() => {
+      first = result.current.check();
+      second = result.current.check();
+    });
+    await act(async () => grant(fakeStream(fakeTrack("audio"))));
+
+    await expect(Promise.all([first, second])).resolves.toEqual([true, true]);
+    expect(media.getUserMedia).toHaveBeenCalledTimes(1);
+  });
+
   it("check is the same function across status changes, so an effect can call it without looping", async () => {
     let grant!: (stream: MediaStream) => void;
     media.getUserMedia.mockImplementationOnce(() => new Promise((resolve) => (grant = resolve)));

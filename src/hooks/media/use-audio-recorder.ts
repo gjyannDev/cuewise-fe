@@ -98,6 +98,8 @@ export function useAudioRecorder({ maxSeconds, onRecorded }: AudioRecorderOption
   const silence = useRef(silenceStart);
   // Bumped by every start and every end, so a permission prompt answered after a cancel (or unmount) is dropped.
   const attempt = useRef(0);
+  // The check in flight, so a second caller shares its answer.
+  const pendingCheck = useRef<Promise<boolean> | null>(null);
   const onRecordedRef = useRef(onRecorded);
   useEffect(() => {
     onRecordedRef.current = onRecorded;
@@ -234,26 +236,35 @@ export function useAudioRecorder({ maxSeconds, onRecorded }: AudioRecorderOption
   /**
    * Asks for the microphone without recording and lets go of it at once (a pre-join check): true when this browser
    * can record and the microphone is usable, otherwise false with `error` set. Audio only, never with the camera.
+   * A check made while another is still waiting for the microphone (the lobby's own, a quick "Join live") shares that
+   * one's answer instead of being refused as busy.
    */
-  const check = useCallback(async (): Promise<boolean> => {
-    if (!format) return false;
-    if (statusRef.current !== "idle") return statusRef.current === "recording" || statusRef.current === "listening";
-    setError(null);
-    setStatus("requesting");
-    statusRef.current = "requesting";
-    const mine = ++attempt.current;
-    try {
-      const granted = await navigator.mediaDevices.getUserMedia({ audio: true });
-      granted.getTracks().forEach((track) => track.stop());
-      if (mine !== attempt.current) return false;
-      setStatus("idle");
-      return true;
-    } catch (cause) {
-      if (mine !== attempt.current) return false;
-      setError(deviceErrorKind(cause));
-      setStatus("idle");
-      return false;
-    }
+  const check = useCallback((): Promise<boolean> => {
+    if (pendingCheck.current) return pendingCheck.current;
+    const run = (async (): Promise<boolean> => {
+      if (!format) return false;
+      if (statusRef.current !== "idle") return statusRef.current === "recording" || statusRef.current === "listening";
+      setError(null);
+      setStatus("requesting");
+      statusRef.current = "requesting";
+      const mine = ++attempt.current;
+      try {
+        const granted = await navigator.mediaDevices.getUserMedia({ audio: true });
+        granted.getTracks().forEach((track) => track.stop());
+        if (mine !== attempt.current) return false;
+        setStatus("idle");
+        return true;
+      } catch (cause) {
+        if (mine !== attempt.current) return false;
+        setError(deviceErrorKind(cause));
+        setStatus("idle");
+        return false;
+      }
+    })().finally(() => {
+      pendingCheck.current = null;
+    });
+    pendingCheck.current = run;
+    return run;
   }, [format]);
 
   /**
