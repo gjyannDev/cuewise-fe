@@ -1,13 +1,26 @@
-import { MicIcon, MicOffIcon, RotateCcwIcon, VideoIcon, VideoOffIcon } from "lucide-react";
+import {
+  MicIcon,
+  MicOffIcon,
+  PhoneIcon,
+  RotateCcwIcon,
+  VideoIcon,
+  VideoOffIcon,
+} from "lucide-react";
+import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Toggle } from "@/components/ui/toggle";
-import { type DeviceError, DEVICE_ERROR_MESSAGES, type LevelSource } from "@/lib/media";
+import {
+  type DeviceError,
+  DEVICE_ERROR_MESSAGES,
+  type LevelSource,
+} from "@/lib/media";
 import { cn } from "@/lib/utils";
 
 import {
   CONTROL_LABELS,
+  LIVE_JOIN_LABEL,
   LOBBY_TIP,
   MIC_CHECK_MESSAGES,
   MIC_TEST_HEARD,
@@ -28,6 +41,15 @@ export type LobbyMicTest = {
   onTest: () => void;
 };
 
+/** "Join live": absent where a live call isn't offered. `waitSeconds` > 0 disables it (a 429); `message` is the last refusal. */
+export type LobbyLive = {
+  onJoin: () => void;
+  waitSeconds: number;
+  message: string | null;
+  /** A way back to the interviews list, for an interview that no longer exists. */
+  backHref?: string;
+};
+
 type InterviewLobbyProps = {
   /** "Junior Backend · 3 questions · about 10 min". */
   summary: string;
@@ -41,6 +63,7 @@ type InterviewLobbyProps = {
   onCheckMic: () => void;
   micTest?: LobbyMicTest;
   onJoin: () => void;
+  live?: LobbyLive;
 };
 
 /**
@@ -60,9 +83,11 @@ export function InterviewLobby({
   onCheckMic,
   micTest,
   onJoin,
+  live,
 }: InterviewLobbyProps) {
   const cameraOn = cameraStream !== null;
-  const micProblem = mic === "checking" || mic === "ready" ? null : MIC_CHECK_MESSAGES[mic];
+  const micProblem =
+    mic === "checking" || mic === "ready" ? null : MIC_CHECK_MESSAGES[mic];
   const cameraStatus = cameraError
     ? DEVICE_ERROR_MESSAGES.camera[cameraError]
     : cameraStarting
@@ -101,7 +126,11 @@ export function InterviewLobby({
             aria-label={CONTROL_LABELS.camera}
             className="absolute bottom-4 left-1/2 size-12 -translate-x-1/2 rounded-full bg-background/90 shadow-sm aria-pressed:bg-background"
           >
-            {cameraOn ? <VideoIcon aria-hidden /> : <VideoOffIcon aria-hidden />}
+            {cameraOn ? (
+              <VideoIcon aria-hidden />
+            ) : (
+              <VideoOffIcon aria-hidden />
+            )}
           </Toggle>
         </div>
 
@@ -124,18 +153,25 @@ export function InterviewLobby({
                   <MicIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
                 )}
                 <span>{micStatus}</span>
-                {test?.listening && <LevelMeter source={test.level} className="text-primary" />}
+                {test?.listening && (
+                  <LevelMeter source={test.level} className="text-primary" />
+                )}
               </li>
               <li
                 className={cn(
                   "flex items-start gap-2 rounded-xl border px-3 py-2",
-                  cameraError === "denied" ? "border-destructive/40 text-destructive" : "text-muted-foreground",
+                  cameraError === "denied"
+                    ? "border-destructive/40 text-destructive"
+                    : "text-muted-foreground",
                 )}
               >
                 {cameraOn ? (
                   <VideoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
                 ) : (
-                  <VideoOffIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  <VideoOffIcon
+                    aria-hidden
+                    className="mt-0.5 size-4 shrink-0"
+                  />
                 )}
                 <span>{cameraStatus}</span>
               </li>
@@ -159,25 +195,71 @@ export function InterviewLobby({
 
       <div className="flex flex-col items-center gap-6 text-center">
         <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-medium tracking-tight md:text-4xl">Ready to join?</h1>
+          <h1 className="text-3xl font-medium tracking-tight md:text-4xl">
+            Ready to join?
+          </h1>
           <p className="text-lg text-muted-foreground">{summary}</p>
           <p className="text-sm text-muted-foreground">{LOBBY_TIP}</p>
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <Button type="button" size="lg" className="h-12 rounded-full px-8 text-base" onClick={onJoin}>
+          <Button
+            type="button"
+            size="lg"
+            className="h-12 rounded-full px-8 text-base"
+            onClick={onJoin}
+          >
             Join now
           </Button>
+          {live && (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="h-12 rounded-full px-8 text-base"
+              disabled={live.waitSeconds > 0}
+              onClick={live.onJoin}
+            >
+              <PhoneIcon aria-hidden data-icon="inline-start" />
+              {live.waitSeconds > 0
+                ? `${LIVE_JOIN_LABEL} (${live.waitSeconds} s)`
+                : LIVE_JOIN_LABEL}
+            </Button>
+          )}
           {micProblem && mic !== "unsupported" && (
-            <Button type="button" variant="outline" size="lg" className="h-12 rounded-full px-6" onClick={onCheckMic}>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="h-12 rounded-full px-6"
+              onClick={onCheckMic}
+            >
               <RotateCcwIcon aria-hidden data-icon="inline-start" />
               Check microphone again
             </Button>
           )}
         </div>
 
+        {live?.message && (
+          <p role="alert" className="max-w-sm text-sm text-destructive">
+            {live.message}
+            {live.backHref && (
+              <>
+                {" "}
+                <Link
+                  href={live.backHref}
+                  className="underline underline-offset-4"
+                >
+                  Back to interviews
+                </Link>
+              </>
+            )}
+          </p>
+        )}
+
         <p className="max-w-sm text-sm text-muted-foreground">
-          The interviewer speaks each question aloud. Your camera stays on this device and is never recorded.
+          The interviewer speaks each question aloud. Your camera stays on this
+          device and is never recorded.
         </p>
       </div>
     </div>

@@ -18,7 +18,9 @@ afterEach(cleanup);
 
 const level: LevelSource = { get: () => 0, subscribe: () => () => {} };
 
-function renderLobby(overrides: Partial<ComponentProps<typeof InterviewLobby>> = {}) {
+function renderLobby(
+  overrides: Partial<ComponentProps<typeof InterviewLobby>> = {},
+) {
   const props: ComponentProps<typeof InterviewLobby> = {
     summary: "Junior Backend · 3 questions · about 10 min",
     initials: "SA",
@@ -41,7 +43,9 @@ const devices = () => screen.getByRole("status", { name: "Devices" });
 describe("InterviewLobby", () => {
   it("says what the interview is and gives one tip (AC17)", () => {
     renderLobby();
-    expect(screen.getByText("Junior Backend · 3 questions · about 10 min")).toBeTruthy();
+    expect(
+      screen.getByText("Junior Backend · 3 questions · about 10 min"),
+    ).toBeTruthy();
     expect(screen.getByText(LOBBY_TIP)).toBeTruthy();
   });
 
@@ -57,20 +61,92 @@ describe("InterviewLobby", () => {
     expect(devices().textContent).toContain("Microphone ready");
   });
 
+  describe("Join live (U8f)", () => {
+    const live = { onJoin: vi.fn(), waitSeconds: 0, message: null };
+
+    it("shows Join live next to Join now only when a live call is offered (AC1)", () => {
+      renderLobby({ live });
+      expect(screen.getByRole("button", { name: "Join now" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Join live" })).toBeTruthy();
+    });
+
+    it("has no Join live button without a live offer (AC1)", () => {
+      renderLobby();
+      expect(screen.queryByRole("button", { name: /Join live/ })).toBeNull();
+    });
+
+    it("starts the call on press", () => {
+      renderLobby({ live });
+      fireEvent.click(screen.getByRole("button", { name: "Join live" }));
+      expect(live.onJoin).toHaveBeenCalledTimes(1);
+    });
+
+    it("a 429 wait disables it with a countdown (EC5)", () => {
+      renderLobby({
+        live: {
+          ...live,
+          waitSeconds: 12,
+          message: "Too many attempts. Try again in 12 s.",
+        },
+      });
+      const button = screen.getByRole("button", { name: "Join live (12 s)" });
+      expect(button.hasAttribute("disabled")).toBe(true);
+      expect(screen.getByRole("alert").textContent).toContain(
+        "Try again in 12 s.",
+      );
+    });
+
+    it("shows a refusal under the buttons, and Join now stays usable (EC6)", () => {
+      const props = renderLobby({
+        live: { ...live, message: "Live voice isn't available right now." },
+      });
+      expect(screen.getByRole("alert").textContent).toContain(
+        "Live voice isn't available right now.",
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Join now" }));
+      expect(props.onJoin).toHaveBeenCalledTimes(1);
+    });
+
+    it("offers a way back when the interview is gone (EC3)", () => {
+      renderLobby({
+        live: {
+          ...live,
+          message: "We couldn't find this interview.",
+          backHref: "/interviews",
+        },
+      });
+      expect(
+        screen
+          .getByRole("link", { name: "Back to interviews" })
+          .getAttribute("href"),
+      ).toBe("/interviews");
+    });
+  });
+
   it("asks the candidate to speak, with a meter, while the test listens", () => {
-    renderLobby({ micTest: { listening: true, heard: null, level, onTest: vi.fn() } });
+    renderLobby({
+      micTest: { listening: true, heard: null, level, onTest: vi.fn() },
+    });
     expect(devices().textContent).toContain(MIC_TEST_LISTENING);
     expect(devices().querySelector("[data-level]")).not.toBeNull();
-    expect(screen.getByRole("button", { name: MIC_TEST_LABEL }).hasAttribute("disabled")).toBe(true);
+    expect(
+      screen
+        .getByRole("button", { name: MIC_TEST_LABEL })
+        .hasAttribute("disabled"),
+    ).toBe(true);
   });
 
   it("says the result in the status region when the test ends", () => {
-    renderLobby({ micTest: { listening: false, heard: true, level, onTest: vi.fn() } });
+    renderLobby({
+      micTest: { listening: false, heard: true, level, onTest: vi.fn() },
+    });
     expect(devices().textContent).toContain(MIC_TEST_HEARD);
   });
 
   it("says when the test heard nothing", () => {
-    renderLobby({ micTest: { listening: false, heard: false, level, onTest: vi.fn() } });
+    renderLobby({
+      micTest: { listening: false, heard: false, level, onTest: vi.fn() },
+    });
     expect(devices().textContent).toContain(MIC_TEST_NOT_HEARD);
   });
 
@@ -78,13 +154,17 @@ describe("InterviewLobby", () => {
     const props = renderLobby({ mic: "denied" });
     expect(devices().textContent).toContain(MIC_CHECK_MESSAGES.denied);
     expect(screen.queryByRole("button", { name: MIC_TEST_LABEL })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Check microphone again" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Check microphone again" }),
+    );
     expect(props.onCheckMic).toHaveBeenCalled();
   });
 
   it("names the fix when the camera is blocked (EC15)", () => {
     renderLobby({ cameraError: "denied" });
-    expect(devices().textContent).toContain(DEVICE_ERROR_MESSAGES.camera.denied);
+    expect(devices().textContent).toContain(
+      DEVICE_ERROR_MESSAGES.camera.denied,
+    );
   });
 
   it("joins on Join now", () => {

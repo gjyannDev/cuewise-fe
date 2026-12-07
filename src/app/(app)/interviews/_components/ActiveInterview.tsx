@@ -1,6 +1,7 @@
 "use client";
 
 import { MessageSquareWarningIcon, RotateCcwIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -14,6 +15,8 @@ import { InterviewRoom } from "@/modules/interviews/components/room/InterviewRoo
 import { RoomControls } from "@/modules/interviews/components/room/RoomControls";
 import {
   feedbackStartRoute,
+  INTERVIEWS_ROUTE,
+  liveRateLimitedMessage,
   MIC_CHECK_MESSAGES,
   MIC_REQUIRED_MESSAGE,
   MIC_TEST_SECONDS,
@@ -26,10 +29,20 @@ import { useInterviewTurn } from "@/modules/interviews/hooks/use-interview-turn"
 import { useInterviewVoice } from "@/modules/interviews/hooks/use-interview-voice";
 import { useRoomClock } from "@/modules/interviews/hooks/use-room-clock";
 import { useRoomSidebar } from "@/modules/interviews/hooks/use-room-sidebar";
-import type { Interview, InterviewerLine, MicCheck, TranscriptItem } from "@/modules/interviews/types/interviews.types";
+import { useSecondsUntil } from "@/modules/interviews/hooks/use-seconds-until";
+import type {
+  Interview,
+  InterviewerLine,
+  LiveCallState,
+  MicCheck,
+  TranscriptItem,
+} from "@/modules/interviews/types/interviews.types";
 import { formatLobbySummary } from "@/modules/interviews/utils/format.utils";
 import { getInterviewStep } from "@/modules/interviews/utils/interview.utils";
 import { buildTranscriptView } from "@/modules/interviews/utils/transcript.utils";
+
+// Loaded only when "Join live" is used: the LiveKit libraries stay out of the normal room's bundle.
+const LiveCall = dynamic(() => import("./LiveCall"), { ssr: false });
 
 type ActiveInterviewProps = {
   interview: Interview;
@@ -128,11 +141,13 @@ function LiveInterview({
 
   const { isSupported, check } = recorder;
   const { setMicAvailable } = turn;
+  // True when the microphone is usable; "Join live" waits on it before asking for a token.
   const checkMic = useCallback(
     () =>
       check().then((usable) => {
         setMicAvailable(usable);
         setMicChecked(true);
+        return usable;
       }),
     [check, setMicAvailable],
   );
@@ -149,6 +164,29 @@ function LiveInterview({
   // A live interview gets the whole page: the sidebar collapses from the lobby until it closes (AC16).
   useRoomSidebar(phase !== "closed");
   const clock = useRoomClock(phase !== "lobby" && phase !== "closed");
+
+  // "Join live" (U8f): the call replaces the lobby until it closes; a refusal or a 429's wait comes back with it.
+  const [liveOpen, setLiveOpen] = useState(false);
+  const [liveResult, setLiveResult] = useState<Pick<LiveCallState, "refusal" | "joinDisabledUntil">>({
+    refusal: null,
+    joinDisabledUntil: null,
+  });
+  const liveWaitSeconds = useSecondsUntil(liveResult.joinDisabledUntil);
+  const { refusal } = liveResult;
+  const liveMessage =
+    refusal === null ? null : refusal.kind === "rate-limited" ? (liveWaitSeconds > 0 ? liveRateLimitedMessage(liveWaitSeconds) : null) : refusal.message;
+  const closeLive = useCallback((result: Pick<LiveCallState, "refusal" | "joinDisabledUntil">) => {
+    setLiveResult(result);
+    setLiveOpen(false);
+  }, []);
+  // Hiding the page closes the call (use-live-call disconnects); coming back shows the lobby (EC14).
+  useLayoutEffect(() => () => setLiveOpen(false), []);
+
+  if (phase === "lobby" && liveOpen) {
+    return (
+      <LiveCall sessionId={session.id} checkMic={checkMic} releaseCamera={camera.release} onClose={closeLive} />
+    );
+  }
 
   if (phase === "lobby") {
     return (
@@ -172,6 +210,16 @@ function LiveInterview({
                 }
               : undefined
           }
+          live={{
+            onJoin: () => {
+              recorder.stopListening();
+              setLiveResult({ refusal: null, joinDisabledUntil: liveResult.joinDisabledUntil });
+              setLiveOpen(true);
+            },
+            waitSeconds: liveWaitSeconds,
+            message: liveMessage,
+            backHref: refusal?.kind === "not-found" ? INTERVIEWS_ROUTE : undefined,
+          }}
           onJoin={() => {
             // A running mic test lets go of the microphone before the room opens (EC3).
             recorder.stopListening();
