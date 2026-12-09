@@ -5,7 +5,6 @@ import {
   RoomAudioRenderer,
   RoomContext,
   useRoomContext,
-  useTranscriptions,
   useVoiceAssistant,
 } from "@livekit/components-react";
 import { useEffect, useMemo } from "react";
@@ -16,8 +15,11 @@ import {
   LIVE_AGENT_STATE_LABELS,
 } from "@/modules/interviews/constants";
 import { useLiveCall } from "@/modules/interviews/hooks/use-live-call";
-import { useLiveRoom } from "@/modules/interviews/hooks/use-live-room";
-import { useRefetchInterview } from "@/modules/interviews/queries/interviews.queries";
+import { useLiveCaptions, useLiveRoom } from "@/modules/interviews/hooks/use-live-room";
+import {
+  useReadInterviewStatus,
+  useRefetchInterview,
+} from "@/modules/interviews/queries/interviews.queries";
 import { useLiveTokenMutation } from "@/modules/interviews/queries/live.queries";
 import type {
   LiveCallState,
@@ -29,9 +31,9 @@ type LiveCallProps = {
   /** The lobby's microphone check (true when usable); the lobby shows why when it isn't. */
   checkMic: () => Promise<boolean>;
   releaseCamera: () => void;
-  /** The call is over or was never joined (Leave, a refused token, no microphone): back to the lobby. */
+  /** The call is over or was never joined (Leave, a refused token, no microphone, the interview finished): back to the lobby or on to the feedback. */
   onClose: (
-    result: Pick<LiveCallState, "refusal" | "joinDisabledUntil">,
+    result: Pick<LiveCallState, "refusal" | "joinDisabledUntil" | "completed">,
   ) => void;
 };
 
@@ -49,23 +51,25 @@ export default function LiveCall({
   const { room, port } = useLiveRoom();
   const { mutateAsync: fetchToken } = useLiveTokenMutation(sessionId);
   const refetch = useRefetchInterview(sessionId);
+  const readStatus = useReadInterviewStatus(sessionId);
   const { state, join, leave } = useLiveCall({
     port,
     checkMic,
     fetchToken,
     releaseCamera,
     refetch,
+    readStatus,
   });
 
   useEffect(() => {
     join();
   }, [join]);
 
-  const { phase, attempt, refusal, joinDisabledUntil } = state;
+  const { phase, attempt, refusal, joinDisabledUntil, completed } = state;
   useEffect(() => {
     if (phase === "idle" && attempt > 0)
-      onClose({ refusal, joinDisabledUntil });
-  }, [phase, attempt, refusal, joinDisabledUntil, onClose]);
+      onClose({ refusal, joinDisabledUntil, completed });
+  }, [phase, attempt, refusal, joinDisabledUntil, completed, onClose]);
 
   if (phase === "idle") return null;
 
@@ -94,24 +98,16 @@ function CallBody({
   onRejoin: () => void;
 }) {
   const { state: agentState, audioTrack } = useVoiceAssistant();
-  const transcriptions = useTranscriptions();
-  const selfIdentity = useRoomContext().localParticipant.identity;
-
+  const updates = useLiveCaptions(useRoomContext());
   const captions = useMemo<LiveCaption[]>(
     () =>
-      [...transcriptions]
-        .sort((a, b) => a.streamInfo.timestamp - b.streamInfo.timestamp)
-        .map((line) => ({
-          id: line.streamInfo.id,
-          speaker:
-            line.participantInfo.identity === selfIdentity
-              ? "you"
-              : "interviewer",
-          text: line.text,
-          final:
-            line.streamInfo.attributes?.["lk.transcription_final"] !== "false",
-        })),
-    [transcriptions, selfIdentity],
+      updates.map(({ id, speaker, text, final }) => ({
+        id,
+        speaker,
+        text,
+        final,
+      })),
+    [updates],
   );
 
   const agentLabel =

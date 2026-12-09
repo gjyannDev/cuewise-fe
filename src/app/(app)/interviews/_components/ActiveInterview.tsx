@@ -2,6 +2,7 @@
 
 import { MessageSquareWarningIcon, RotateCcwIcon } from "lucide-react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -30,6 +31,7 @@ import { useInterviewVoice } from "@/modules/interviews/hooks/use-interview-voic
 import { useRoomClock } from "@/modules/interviews/hooks/use-room-clock";
 import { useRoomSidebar } from "@/modules/interviews/hooks/use-room-sidebar";
 import { useSecondsUntil } from "@/modules/interviews/hooks/use-seconds-until";
+import { useReadInterviewStatus } from "@/modules/interviews/queries/interviews.queries";
 import type {
   Interview,
   InterviewerLine,
@@ -84,6 +86,8 @@ function LiveInterview({
   initials,
 }: ActiveInterviewProps) {
   const { session } = interview;
+  const router = useRouter();
+  const readStatus = useReadInterviewStatus(session.id);
   const step = getInterviewStep(interview);
   const answer = useInterviewAnswer(session.id, transcript ?? [], session.question_count);
   const voice = useInterviewVoice(session.id);
@@ -175,10 +179,27 @@ function LiveInterview({
   const { refusal } = liveResult;
   const liveMessage =
     refusal === null ? null : refusal.kind === "rate-limited" ? (liveWaitSeconds > 0 ? liveRateLimitedMessage(liveWaitSeconds) : null) : refusal.message;
-  const closeLive = useCallback((result: Pick<LiveCallState, "refusal" | "joinDisabledUntil">) => {
-    setLiveResult(result);
-    setLiveOpen(false);
-  }, []);
+  const closeLive = useCallback(
+    (result: Pick<LiveCallState, "refusal" | "joinDisabledUntil" | "completed">) => {
+      setLiveResult({ refusal: result.refusal, joinDisabledUntil: result.joinDisabledUntil });
+      setLiveOpen(false);
+      if (result.completed) {
+        router.push(feedbackStartRoute(session.id));
+        return;
+      }
+      // A Leave (no token refusal): the candidate may have left during the closing text, so the interview can already be
+      // over. The database decides; a failed read leaves them in the lobby like any other Leave (R4, EC12, EC13).
+      if (result.refusal === null) {
+        readStatus().then(
+          (status) => {
+            if (status === "completed") router.push(feedbackStartRoute(session.id));
+          },
+          () => {},
+        );
+      }
+    },
+    [router, readStatus, session.id],
+  );
   // Hiding the page closes the call (use-live-call disconnects); coming back shows the lobby (EC14).
   useLayoutEffect(() => () => setLiveOpen(false), []);
 
