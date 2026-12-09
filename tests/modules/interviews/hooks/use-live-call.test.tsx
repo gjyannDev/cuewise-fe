@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act, renderHook } from "@testing-library/react";
+import { StrictMode, useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LIVE_AGENT_WAIT_MS } from "@/modules/interviews/constants";
@@ -21,6 +22,7 @@ function setup(
   overrides: {
     usable?: boolean;
     fetchToken?: () => Promise<typeof GRANT>;
+    readStatus?: () => Promise<"completed" | "in-progress">;
   } = {},
 ) {
   const calls: string[] = [];
@@ -45,8 +47,18 @@ function setup(
   );
   const releaseCamera = vi.fn(() => void calls.push("camera"));
   const refetch = vi.fn(async () => undefined);
+  const readStatus = vi.fn(
+    overrides.readStatus ?? (async () => "in-progress" as const),
+  );
   const hook = renderHook(() =>
-    useLiveCall({ port, checkMic, fetchToken, releaseCamera, refetch }),
+    useLiveCall({
+      port,
+      checkMic,
+      fetchToken,
+      releaseCamera,
+      refetch,
+      readStatus,
+    }),
   );
   return {
     ...hook,
@@ -56,6 +68,7 @@ function setup(
     fetchToken,
     releaseCamera,
     refetch,
+    readStatus,
     handlers: () => handlers!,
   };
 }
@@ -238,5 +251,151 @@ describe("useLiveCall", () => {
       expect(JSON.stringify(spy.mock.calls)).not.toContain(GRANT.token);
     expect(window.location.href).not.toContain(GRANT.token);
     expect(JSON.stringify(t.result.current.state)).not.toContain(GRANT.token);
+  });
+});
+
+/** A call with an agent in the room, ready for it to leave. */
+async function inCall(overrides: Parameters<typeof setup>[0] = {}) {
+  const t = setup(overrides);
+  act(() => t.result.current.join());
+  await settle();
+  act(() => t.handlers().onConnected());
+  act(() => t.handlers().onAgentJoined());
+  return t;
+}
+
+describe("useLiveCall: the agent leaves (U8b2b)", () => {
+  it("the last agent leaving reads the interview once; completed ends the call with `completed` set (AC3, EC10)", async () => {
+    const t = await inCall({ readStatus: async () => "completed" });
+
+    act(() => t.handlers().onAgentLeft(0));
+    await settle();
+
+    expect(t.readStatus).toHaveBeenCalledTimes(1);
+    expect(t.result.current.state).toMatchObject({
+      phase: "idle",
+      completed: true,
+    });
+    expect(t.port.disconnect).toHaveBeenCalled();
+  });
+
+  it("an interview still in progress goes back to waiting, and an agent joining resumes the call (AC3, EC16)", async () => {
+    const t = await inCall({ readStatus: async () => "in-progress" });
+
+    act(() => t.handlers().onAgentLeft(0));
+    await settle();
+    expect(t.result.current.state.phase).toBe("waiting-agent");
+
+    act(() => t.handlers().onAgentJoined());
+    expect(t.result.current.state.phase).toBe("in-call");
+    act(() => void vi.advanceTimersByTime(LIVE_AGENT_WAIT_MS * 2));
+    expect(t.result.current.state.phase).toBe("in-call");
+  });
+
+  it("an interview still in progress and no agent in 15 s ends the call as no-agent (EC14)", async () => {
+    const t = await inCall();
+
+    act(() => t.handlers().onAgentLeft(0));
+    await settle();
+    act(() => void vi.advanceTimersByTime(LIVE_AGENT_WAIT_MS));
+
+    expect(t.result.current.state).toMatchObject({
+      phase: "ended",
+      reason: "no-agent",
+    });
+  });
+
+  it("a read that fails ends the call as dropped (AC3, EC17)", async () => {
+    const t = await inCall({ readStatus: () => Promise.reject(new Error("x")) });
+
+    act(() => t.handlers().onAgentLeft(0));
+    await settle();
+
+    expect(t.result.current.state).toMatchObject({
+      phase: "ended",
+      reason: "dropped",
+    });
+  });
+
+  it("another agent still in the room: nothing is read (AC4, EC15)", async () => {
+    const t = await inCall();
+
+    act(() => t.handlers().onAgentLeft(1));
+    await settle();
+
+    expect(t.readStatus).not.toHaveBeenCalled();
+    expect(t.result.current.state.phase).toBe("in-call");
+  });
+
+  it("reconnecting to a room with no agent reads the interview (EC18)", async () => {
+    const t = await inCall({ readStatus: async () => "completed" });
+
+    act(() => t.handlers().onReconnecting());
+    act(() => t.handlers().onReconnected(0));
+    await settle();
+
+    expect(t.readStatus).toHaveBeenCalledTimes(1);
+    expect(t.result.current.state.completed).toBe(true);
+  });
+});
+
+describe("useLiveCall: one token per join (U8b2b R7)", () => {
+  /** The join effect as `LiveCall` runs it, under React's development Strict Mode (effects run, clean up, run again). */
+  function strictSetup() {
+    const t = setup({});
+    const hook = renderHook(
+      () => {
+        const call = useLiveCall({
+          port: t.port,
+          checkMic: t.checkMic,
+          fetchToken: t.fetchToken,
+          releaseCamera: t.releaseCamera,
+          refetch: t.refetch,
+          readStatus: t.readStatus,
+        });
+        const { join } = call;
+        useEffect(() => {
+          join();
+        }, [join]);
+        return call;
+      },
+      { wrapper: StrictMode },
+    );
+    return { ...t, hook };
+  }
+
+  it("a join asks for exactly one token (EC20)", async () => {
+    const t = setup();
+
+    act(() => t.result.current.join());
+    await settle();
+
+    expect(t.fetchToken).toHaveBeenCalledTimes(1);
+  });
+
+  it("the join effect running twice, as in Strict Mode, asks for exactly one token (AC11, EC20)", async () => {
+    const t = strictSetup();
+    await settle();
+
+    expect(t.fetchToken).toHaveBeenCalledTimes(1);
+    expect(t.port.connect).toHaveBeenCalledTimes(1);
+  });
+
+  it("a double click on Rejoin asks for exactly one token (EC20)", async () => {
+    const t = setup();
+    act(() => t.result.current.join());
+    await settle();
+    act(() => t.handlers().onConnected());
+    act(() => void vi.advanceTimersByTime(LIVE_AGENT_WAIT_MS));
+    expect(t.result.current.state.phase).toBe("ended");
+    t.fetchToken.mockClear();
+
+    act(() => {
+      t.result.current.join();
+      t.result.current.join();
+    });
+    await settle();
+
+    expect(t.fetchToken).toHaveBeenCalledTimes(1);
   });
 });

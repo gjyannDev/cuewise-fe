@@ -9,11 +9,14 @@ import {
 import {
   getLiveTokenErrorResult,
   initialLiveCallState,
+  mergeCaption,
+  readCaptionStream,
   reduceLiveCall,
 } from "@/modules/interviews/utils/live.utils";
 import type {
   LiveCallEvent,
   LiveCallState,
+  LiveCaptionUpdate,
 } from "@/modules/interviews/types/interviews.types";
 import { axiosErrorWith, errorBody, networkError } from "@tests/helpers/axios";
 
@@ -281,8 +284,10 @@ describe("reduceLiveCall", () => {
 
     expect(reconnecting.state.phase).toBe("reconnecting");
     expect(
-      run([{ type: "reconnected", attempt: 1 }], reconnecting.state).state
-        .phase,
+      run(
+        [{ type: "reconnected", attempt: 1, agentsInRoom: 1 }],
+        reconnecting.state,
+      ).state.phase,
     ).toBe("in-call");
   });
 
@@ -290,7 +295,7 @@ describe("reduceLiveCall", () => {
     const { state, effects } = run([
       ...toWaiting,
       { type: "reconnecting", attempt: 1 },
-      { type: "reconnected", attempt: 1 },
+      { type: "reconnected", attempt: 1, agentsInRoom: 0 },
     ]);
 
     expect(state.phase).toBe("waiting-agent");
@@ -351,5 +356,253 @@ describe("reduceLiveCall", () => {
 
     expect(late.state).toEqual(left.state);
     expect(late.effects).toEqual([]);
+  });
+});
+
+describe("mergeCaption (U8b2b)", () => {
+  const line = (over: Partial<LiveCaptionUpdate> = {}): LiveCaptionUpdate => ({
+    id: "s1",
+    segmentId: null,
+    timestamp: 100,
+    speaker: "interviewer",
+    text: "Hello",
+    final: true,
+    ...over,
+  });
+
+  it("a new stream id appends a caption", () => {
+    const merged = mergeCaption([line()], line({ id: "s2", timestamp: 200, text: "Next" }));
+
+    expect(merged.map((c) => c.text)).toEqual(["Hello", "Next"]);
+  });
+
+  it("the same stream id replaces the text in place (a line growing chunk by chunk)", () => {
+    const merged = mergeCaption([line()], line({ text: "Hello there" }));
+
+    expect(merged).toEqual([line({ text: "Hello there" })]);
+  });
+
+  it("transcription updates sharing a segment id merge, and the final flag flips", () => {
+    const interim = line({ id: "a", segmentId: "seg-1", speaker: "you", text: "I led", final: false });
+    const final = line({ id: "b", segmentId: "seg-1", speaker: "you", text: "I led a team", final: true, timestamp: 150 });
+
+    const merged = mergeCaption([interim], final);
+
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ id: "a", text: "I led a team", final: true, timestamp: 100 });
+  });
+
+  it("different segment ids stay separate even from the same speaker", () => {
+    const merged = mergeCaption(
+      [line({ id: "a", segmentId: "seg-1", timestamp: 100 })],
+      line({ id: "b", segmentId: "seg-2", timestamp: 200 }),
+    );
+
+    expect(merged).toHaveLength(2);
+  });
+
+  it("order follows timestamps, whatever order the updates arrive in", () => {
+    const merged = mergeCaption(
+      [line({ id: "late", timestamp: 300 })],
+      line({ id: "early", timestamp: 100 }),
+    );
+
+    expect(merged.map((c) => c.id)).toEqual(["early", "late"]);
+  });
+
+  it("does not change the captions it was given", () => {
+    const before = [line()];
+    mergeCaption(before, line({ text: "Changed" }));
+
+    expect(before[0].text).toBe("Hello");
+  });
+});
+
+describe("readCaptionStream (U8b2b)", () => {
+  async function* chunks(items: string[], thenThrow?: Error) {
+    for (const item of items) yield item;
+    if (thenThrow) throw thenThrow;
+  }
+
+  it("reports the text accumulated so far after each chunk", async () => {
+    const seen: string[] = [];
+
+    await readCaptionStream(chunks(["Tell me ", "about ", "a project."]), (t) =>
+      seen.push(t),
+    );
+
+    expect(seen).toEqual(["Tell me ", "Tell me about ", "Tell me about a project."]);
+  });
+
+  it("a stream that throws mid-line (the room disconnected) resolves with the text so far and nothing escapes (AC10, EC19)", async () => {
+    const seen: string[] = [];
+    const error = Object.assign(new Error("Room disconnected in the middle of receiving data"), {
+      name: "DataStreamError",
+    });
+
+    await expect(
+      readCaptionStream(chunks(["Tell me ", "ab"], error), (t) => seen.push(t)),
+    ).resolves.toBeUndefined();
+
+    expect(seen).toEqual(["Tell me ", "Tell me ab"]);
+  });
+
+  it("a stream that fails before any text resolves with nothing reported", async () => {
+    const seen: string[] = [];
+
+    await expect(
+      readCaptionStream(chunks([], new Error("gone")), (t) => seen.push(t)),
+    ).resolves.toBeUndefined();
+
+    expect(seen).toEqual([]);
+  });
+});
+
+describe("reduceLiveCall: the agent leaves and the interview is read (U8b2b)", () => {
+  const READ = { type: "readInterview", attempt: 1 };
+  const agentLeft = (agentsRemaining: number): LiveCallEvent => ({
+    type: "agentLeft",
+    attempt: 1,
+    agentsRemaining,
+  });
+  const read = (
+    status: "completed" | "in-progress" | "failed",
+  ): LiveCallEvent => ({ type: "interviewRead", attempt: 1, status });
+
+  it("an agent leaving while another is still in the room changes nothing (AC4, EC15)", () => {
+    const inCall = run(toInCall).state;
+
+    const { state, effects } = run([agentLeft(1)], inCall);
+
+    expect(state).toEqual(inCall);
+    expect(effects).toEqual([]);
+  });
+
+  it("the last agent leaving keeps the call on screen and reads the interview (AC3, EC10)", () => {
+    const { state, effects } = run([...toInCall, agentLeft(0)]);
+
+    expect(state).toMatchObject({ phase: "in-call", agentPresent: false });
+    expect(effects.at(-1)).toEqual(READ);
+  });
+
+  it("a completed interview ends the call on idle with completed set, so the page can open the feedback (AC3, EC10)", () => {
+    const { state, effects } = run([
+      ...toInCall,
+      agentLeft(0),
+      read("completed"),
+    ]);
+
+    expect(state).toMatchObject({ phase: "idle", completed: true });
+    expect(effects.slice(-2)).toEqual([
+      { type: "stopAgentTimer" },
+      { type: "disconnect" },
+    ]);
+  });
+
+  it("an interview still in progress goes back to waiting for an agent with the timer, and an agent joining resumes the call (AC3, EC14, EC16)", () => {
+    const waiting = run([...toInCall, agentLeft(0), read("in-progress")]);
+
+    expect(waiting.state).toMatchObject({
+      phase: "waiting-agent",
+      agentPresent: false,
+    });
+    expect(waiting.effects.at(-1)).toEqual({
+      type: "startAgentTimer",
+      attempt: 1,
+    });
+    expect(
+      run([{ type: "agentJoined", attempt: 1 }], waiting.state).state,
+    ).toMatchObject({ phase: "in-call", agentPresent: true });
+    expect(
+      run([{ type: "agentTimeout", attempt: 1 }], waiting.state).state,
+    ).toMatchObject({ phase: "ended", reason: "no-agent" });
+  });
+
+  it("a failed read ends the call as dropped, with Rejoin (AC3, EC17)", () => {
+    const { state, effects } = run([...toInCall, agentLeft(0), read("failed")]);
+
+    expect(state).toMatchObject({ phase: "ended", reason: "dropped" });
+    expect(effects.at(-1)).toEqual({ type: "disconnect" });
+  });
+
+  it("an agent that is back by the time the read answers wins: the in-progress or failed result is ignored (EC16)", () => {
+    const back = run([
+      ...toInCall,
+      agentLeft(0),
+      { type: "agentJoined", attempt: 1 },
+    ]).state;
+
+    expect(run([read("in-progress")], back).state).toEqual(back);
+    expect(run([read("failed")], back).state).toEqual(back);
+  });
+
+  it("a read result before any agent left, or from an earlier attempt, is ignored", () => {
+    const inCall = run(toInCall).state;
+
+    expect(run([read("completed")], inCall).state).toEqual(inCall);
+    expect(
+      run(
+        [{ type: "interviewRead", attempt: 0, status: "completed" }],
+        run([...toInCall, agentLeft(0)]).state,
+      ).state.phase,
+    ).toBe("in-call");
+  });
+
+  it("an agent leaving while the call is still waiting or connecting does not read the interview", () => {
+    expect(run([...toWaiting, agentLeft(0)]).effects).not.toContainEqual(READ);
+    expect(run([...toConnecting, agentLeft(0)]).effects).not.toContainEqual(
+      READ,
+    );
+  });
+
+  it("reconnecting with no agent left in the room reads the interview (EC18)", () => {
+    const { state, effects } = run([
+      ...toInCall,
+      { type: "reconnecting", attempt: 1 },
+      { type: "reconnected", attempt: 1, agentsInRoom: 0 },
+    ]);
+
+    expect(state).toMatchObject({ phase: "in-call", agentPresent: false });
+    expect(effects.at(-1)).toEqual(READ);
+  });
+
+  it("reconnecting with an agent still in the room just resumes (EC18)", () => {
+    const { state, effects } = run([
+      ...toInCall,
+      { type: "reconnecting", attempt: 1 },
+      { type: "reconnected", attempt: 1, agentsInRoom: 1 },
+    ]);
+
+    expect(state).toMatchObject({ phase: "in-call", agentPresent: true });
+    expect(effects).not.toContainEqual(READ);
+  });
+
+  it("the agent leaving while reconnecting reads once, and the read result waits for the connection (EC18)", () => {
+    const reading = run([
+      ...toInCall,
+      { type: "reconnecting", attempt: 1 },
+      agentLeft(0),
+    ]);
+    expect(reading.state.phase).toBe("reconnecting");
+    expect(reading.effects.at(-1)).toEqual(READ);
+
+    const answered = run([read("in-progress")], reading.state);
+    expect(answered.state).toMatchObject({
+      phase: "reconnecting",
+      agentPresent: false,
+    });
+
+    const back = run(
+      [{ type: "reconnected", attempt: 1, agentsInRoom: 0 }],
+      answered.state,
+    );
+    expect(back.state.phase).toBe("waiting-agent");
+    expect(back.effects).toEqual([{ type: "startAgentTimer", attempt: 1 }]);
+  });
+
+  it("a new join starts with completed cleared", () => {
+    const finished = run([...toInCall, agentLeft(0), read("completed")]).state;
+
+    expect(run([JOIN], finished).state.completed).toBe(false);
   });
 });

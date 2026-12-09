@@ -1,5 +1,5 @@
 import { keepPreviousData, skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import { ANSWER_TIMEOUT_MS, FEEDBACK_POLL_MS } from "../constants";
 import { interviewsService } from "../services/interviews.services";
@@ -74,6 +74,24 @@ export function useInterviewQuery(id: string | undefined) {
 export function useRefetchInterview(id: string) {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: interviewKeys.detail(id) });
+}
+
+/**
+ * Reads the interview fresh (never from cache, one try) and says whether it is over. The page's cache is updated too.
+ * The live call asks it when the interviewer left, and the room asks it after Leave: the database decides, not a signal.
+ * The call's `onClose` effect depends on its callbacks, so this function keeps one identity per interview.
+ */
+export function useReadInterviewStatus(id: string) {
+  const queryClient = useQueryClient();
+  return useCallback(async (): Promise<"completed" | "in-progress"> => {
+    const interview = await queryClient.fetchQuery({
+      queryKey: interviewKeys.detail(id),
+      queryFn: () => interviewsService.get(id),
+      staleTime: 0,
+      retry: false,
+    });
+    return interview.session.status === "completed" ? "completed" : "in-progress";
+  }, [queryClient, id]);
 }
 
 /** The conversation so far: every shown question, then its answer and reaction. Idle without an id. */

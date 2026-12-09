@@ -21,6 +21,8 @@ type Deps = {
   fetchToken: () => Promise<LiveToken>;
   releaseCamera: () => void;
   refetch: () => Promise<unknown>;
+  /** Reads the interview fresh once the last agent left: is it over? Rejects when the read fails. */
+  readStatus: () => Promise<"completed" | "in-progress">;
 };
 
 /**
@@ -39,7 +41,7 @@ export function useLiveCall(deps: Deps) {
   const stopTimer = useCallback(() => clearTimeout(timerRef.current), []);
 
   const run = useCallback((effect: LiveCallEffect) => {
-    const { port, checkMic, fetchToken, releaseCamera, refetch } =
+    const { port, checkMic, fetchToken, releaseCamera, refetch, readStatus } =
       depsRef.current;
     const dispatch = (event: LiveCallEvent) => dispatchRef.current(event);
     switch (effect.type) {
@@ -75,8 +77,11 @@ export function useLiveCall(deps: Deps) {
           .connect(url, token, {
             onConnected: () => dispatch({ type: "connected", attempt }),
             onAgentJoined: () => dispatch({ type: "agentJoined", attempt }),
+            onAgentLeft: (agentsRemaining) =>
+              dispatch({ type: "agentLeft", attempt, agentsRemaining }),
             onReconnecting: () => dispatch({ type: "reconnecting", attempt }),
-            onReconnected: () => dispatch({ type: "reconnected", attempt }),
+            onReconnected: (agentsInRoom) =>
+              dispatch({ type: "reconnected", attempt, agentsInRoom }),
             onDisconnected: (reason) =>
               dispatch({ type: "disconnected", attempt, reason }),
             onMicLost: () => dispatch({ type: "micLost", attempt }),
@@ -104,6 +109,14 @@ export function useLiveCall(deps: Deps) {
       case "refetchInterview":
         void refetch();
         return;
+      case "readInterview": {
+        const { attempt } = effect;
+        readStatus().then(
+          (status) => dispatch({ type: "interviewRead", attempt, status }),
+          () => dispatch({ type: "interviewRead", attempt, status: "failed" }),
+        );
+        return;
+      }
     }
   }, []);
 

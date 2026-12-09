@@ -109,12 +109,17 @@ export type LiveCallState = {
   /** Counts joins; every event carries it, so a late event from an earlier join is ignored. */
   attempt: number;
   agentPresent: boolean;
+  /** The interviewer left and the interview was read as completed: the page opens its feedback. Cleared by the next join. */
+  completed: boolean;
   reason: LiveEndReason | null;
   /** The last token refusal, shown in the lobby; cleared by the next join. */
   refusal: LiveTokenErrorResult | null;
   /** Epoch ms until which Join live stays disabled after a 429. */
   joinDisabledUntil: number | null;
 };
+
+/** What reading the interview after the last agent left found: it is over, still going, or the read failed. */
+export type LiveInterviewStatus = "completed" | "in-progress" | "failed";
 
 /** What the screen and the LiveKit adapter report. `now` comes in with the event so the reducer stays pure. */
 export type LiveCallEvent =
@@ -130,9 +135,12 @@ export type LiveCallEvent =
     }
   | { type: "connected"; attempt: number }
   | { type: "agentJoined"; attempt: number }
+  /** An agent left the room; `agentsRemaining` counts the ones still in it (a quick rejoin has two for a moment). */
+  | { type: "agentLeft"; attempt: number; agentsRemaining: number }
+  | { type: "interviewRead"; attempt: number; status: LiveInterviewStatus }
   | { type: "agentTimeout"; attempt: number }
   | { type: "reconnecting"; attempt: number }
-  | { type: "reconnected"; attempt: number }
+  | { type: "reconnected"; attempt: number; agentsInRoom: number }
   | {
       type: "disconnected";
       attempt: number;
@@ -149,7 +157,8 @@ export type LiveCallEffect =
   | { type: "disconnect" }
   | { type: "startAgentTimer"; attempt: number }
   | { type: "stopAgentTimer" }
-  | { type: "refetchInterview" };
+  | { type: "refetchInterview" }
+  | { type: "readInterview"; attempt: number };
 
 /** One caption line on the call screen: held in memory only, never saved or logged. */
 export type LiveCaption = {
@@ -159,12 +168,22 @@ export type LiveCaption = {
   final: boolean;
 };
 
+/** A caption as the room reads it: the screen's line plus what merging and ordering need. */
+export type LiveCaptionUpdate = LiveCaption & {
+  /** `lk.segment_id`: interim and final results of one spoken line share it. Null for the interviewer's lines. */
+  segmentId: string | null;
+  /** The stream's start time, for ordering. */
+  timestamp: number;
+};
+
 /** What LiveKit reports during one connection. The hook binds the attempt number to each call. */
 export type LivePortHandlers = {
   onConnected: () => void;
   onAgentJoined: () => void;
+  /** An agent left; `agentsRemaining` counts the agents still in the room. */
+  onAgentLeft: (agentsRemaining: number) => void;
   onReconnecting: () => void;
-  onReconnected: () => void;
+  onReconnected: (agentsInRoom: number) => void;
   onDisconnected: (reason: "duplicate-identity" | "closed") => void;
   onMicLost: () => void;
 };
