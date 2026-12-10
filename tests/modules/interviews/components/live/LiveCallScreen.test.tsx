@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LiveCallScreen } from "@/modules/interviews/components/live/LiveCallScreen";
 import {
   LIVE_ENDED_COPY,
+  LIVE_FALLBACK_LABEL,
   LIVE_STATUS_LABELS,
 } from "@/modules/interviews/constants";
 
@@ -103,5 +104,38 @@ describe("LiveCallScreen", () => {
     const props = renderScreen({ phase: "ended", reason: "other-tab" });
     fireEvent.click(screen.getByRole("button", { name: "Back to interview" }));
     expect(props.onLeave).toHaveBeenCalledTimes(1);
+  });
+
+  describe("the voice fallback (U8c3)", () => {
+    const buttonNames = () =>
+      screen.getAllByRole("button").map((b) => b.textContent?.trim());
+
+    it("no-agent offers Retry, the fallback and Leave in that order (AC1, EC1, EC2)", () => {
+      const onFallback = vi.fn();
+      renderScreen({ phase: "ended", reason: "no-agent", onFallback });
+      expect(buttonNames()).toEqual(["Retry", LIVE_FALLBACK_LABEL, "Leave"]);
+      fireEvent.click(screen.getByRole("button", { name: LIVE_FALLBACK_LABEL }));
+      expect(onFallback).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(["dropped", "mic-lost", "other-tab"] as const)(
+      "%s never offers the fallback (AC1, EC5)",
+      (reason) => {
+        renderScreen({ phase: "ended", reason, onFallback: vi.fn() });
+        expect(screen.queryByRole("button", { name: LIVE_FALLBACK_LABEL })).toBeNull();
+      },
+    );
+
+    it("is disabled and busy while the refresh runs (EC11)", () => {
+      renderScreen({ phase: "ended", reason: "no-agent", onFallback: vi.fn(), fallbackBusy: true });
+      const button = screen.getByRole("button", { name: LIVE_FALLBACK_LABEL });
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+      expect(button.getAttribute("aria-busy")).toBe("true");
+    });
+
+    it("without onFallback there is no button", () => {
+      renderScreen({ phase: "ended", reason: "no-agent" });
+      expect(screen.queryByRole("button", { name: LIVE_FALLBACK_LABEL })).toBeNull();
+    });
   });
 });

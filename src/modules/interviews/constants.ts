@@ -137,6 +137,9 @@ export const LIVE_ENDED_COPY = {
   "mic-lost": { title: "Your microphone stopped.", action: "Rejoin" },
 } as const;
 export const LIVE_LEAVE_LABEL = "Leave";
+/** U8c3: offered on the "interviewer didn't join" screen; opens the record-and-send room on the same interview. */
+export const LIVE_FALLBACK_LABEL = "Continue with voice answers";
+export const LIVE_FALLBACK_FAILED_MESSAGE = "We couldn't load your interview. Try again.";
 export const LIVE_BACK_LABEL = "Back to interview";
 
 /** What the room's one live region announces on each turn change (spec, Accessibility); empty means stay quiet. */

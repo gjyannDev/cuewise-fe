@@ -17,6 +17,7 @@ import { RoomControls } from "@/modules/interviews/components/room/RoomControls"
 import {
   feedbackStartRoute,
   INTERVIEWS_ROUTE,
+  LIVE_FALLBACK_FAILED_MESSAGE,
   liveRateLimitedMessage,
   MIC_CHECK_MESSAGES,
   MIC_REQUIRED_MESSAGE,
@@ -31,7 +32,8 @@ import { useInterviewVoice } from "@/modules/interviews/hooks/use-interview-voic
 import { useRoomClock } from "@/modules/interviews/hooks/use-room-clock";
 import { useRoomSidebar } from "@/modules/interviews/hooks/use-room-sidebar";
 import { useSecondsUntil } from "@/modules/interviews/hooks/use-seconds-until";
-import { useReadInterviewStatus } from "@/modules/interviews/queries/interviews.queries";
+import { useVoiceFallback } from "@/modules/interviews/hooks/use-voice-fallback";
+import { useReadInterviewStatus, useRefreshInterview } from "@/modules/interviews/queries/interviews.queries";
 import type {
   Interview,
   InterviewerLine,
@@ -177,8 +179,35 @@ function LiveInterview({
   });
   const liveWaitSeconds = useSecondsUntil(liveResult.joinDisabledUntil);
   const { refusal } = liveResult;
-  const liveMessage =
-    refusal === null ? null : refusal.kind === "rate-limited" ? (liveWaitSeconds > 0 ? liveRateLimitedMessage(liveWaitSeconds) : null) : refusal.message;
+  const [fallbackFailed, setFallbackFailed] = useState(false);
+  const liveMessage = fallbackFailed
+    ? LIVE_FALLBACK_FAILED_MESSAGE
+    : refusal === null
+      ? null
+      : refusal.kind === "rate-limited"
+        ? liveWaitSeconds > 0
+          ? liveRateLimitedMessage(liveWaitSeconds)
+          : null
+        : refusal.message;
+  // "Continue with voice answers" (U8c3): the call stays on screen (its button busy) while the interview is refreshed,
+  // then the old room opens on the open question, or the feedback opens, or the lobby comes back with a message.
+  const refreshInterview = useRefreshInterview(session.id);
+  const voiceFallback = useVoiceFallback({
+    refresh: refreshInterview,
+    join: () => {
+      recorder.stopListening();
+      setLiveOpen(false);
+      turn.join();
+    },
+    onCompleted: () => {
+      setLiveOpen(false);
+      router.push(feedbackStartRoute(session.id));
+    },
+    onFailed: () => {
+      setFallbackFailed(true);
+      setLiveOpen(false);
+    },
+  });
   const closeLive = useCallback(
     (result: Pick<LiveCallState, "refusal" | "joinDisabledUntil" | "completed">) => {
       setLiveResult({ refusal: result.refusal, joinDisabledUntil: result.joinDisabledUntil });
@@ -205,7 +234,14 @@ function LiveInterview({
 
   if (phase === "lobby" && liveOpen) {
     return (
-      <LiveCall sessionId={session.id} checkMic={checkMic} releaseCamera={camera.release} onClose={closeLive} />
+      <LiveCall
+        sessionId={session.id}
+        checkMic={checkMic}
+        releaseCamera={camera.release}
+        onClose={closeLive}
+        onFallback={voiceFallback.start}
+        fallbackBusy={voiceFallback.busy}
+      />
     );
   }
 
@@ -234,6 +270,7 @@ function LiveInterview({
           live={{
             onJoin: () => {
               recorder.stopListening();
+              setFallbackFailed(false);
               setLiveResult({ refusal: null, joinDisabledUntil: liveResult.joinDisabledUntil });
               setLiveOpen(true);
             },

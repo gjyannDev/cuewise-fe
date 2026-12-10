@@ -94,6 +94,20 @@ export function useReadInterviewStatus(id: string) {
   }, [queryClient, id]);
 }
 
+/**
+ * Refetches the shown interview and its messages (both sit under `detail(id)`), waits for them, and says whether the
+ * interview is over. Rejects when a refetch fails. The voice fallback calls it so the old room opens on the question the
+ * live call left open, not on the turns cached before the call. Keeps one identity per interview.
+ */
+export function useRefreshInterview(id: string) {
+  const queryClient = useQueryClient();
+  return useCallback(async (): Promise<"completed" | "in-progress"> => {
+    await queryClient.invalidateQueries({ queryKey: interviewKeys.detail(id) }, { throwOnError: true });
+    const interview = queryClient.getQueryData<Interview>(interviewKeys.detail(id));
+    return interview?.session.status === "completed" ? "completed" : "in-progress";
+  }, [queryClient, id]);
+}
+
 /** The conversation so far: every shown question, then its answer and reaction. Idle without an id. */
 export function useInterviewMessagesQuery(id: string | undefined) {
   return useQuery({

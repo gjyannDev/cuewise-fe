@@ -9,6 +9,7 @@ import {
   LIVE_CAPTION_SPEAKERS,
   LIVE_CAPTIONS_LABEL,
   LIVE_ENDED_COPY,
+  LIVE_FALLBACK_LABEL,
   LIVE_LEAVE_LABEL,
   LIVE_STATUS_LABELS,
 } from "@/modules/interviews/constants";
@@ -25,6 +26,10 @@ type LiveCallScreenProps = {
   onLeave: () => void;
   /** Join again with a new token: Retry, Use this tab and Rejoin. */
   onRejoin: () => void;
+  /** "Continue with voice answers" (U8c3): offered only when the interviewer didn't join. */
+  onFallback?: () => void;
+  /** The fallback is refreshing the interview: the button is disabled so it can't run twice. */
+  fallbackBusy?: boolean;
 };
 
 /**
@@ -32,7 +37,7 @@ type LiveCallScreenProps = {
  * visualizer, captions of both speakers, and Leave. A call that ended on its own shows what happened and the one
  * action that starts over. Plain props only: nothing here knows about LiveKit.
  */
-export function LiveCallScreen({ phase, reason, agentLabel, visualizer, captions, onLeave, onRejoin }: LiveCallScreenProps) {
+export function LiveCallScreen({ phase, reason, agentLabel, visualizer, captions, onLeave, onRejoin, onFallback, fallbackBusy }: LiveCallScreenProps) {
   if (phase === "ended" && reason) {
     const copy = LIVE_ENDED_COPY[reason];
     return (
@@ -42,6 +47,20 @@ export function LiveCallScreen({ phase, reason, agentLabel, visualizer, captions
           <Button type="button" size="lg" className="h-12 rounded-full px-8" onClick={onRejoin}>
             {copy.action}
           </Button>
+          {reason === "no-agent" && onFallback && (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="h-12 rounded-full px-6"
+              disabled={fallbackBusy}
+              aria-busy={fallbackBusy ? "true" : undefined}
+              onClick={onFallback}
+            >
+              {fallbackBusy && <Spinner aria-hidden className="size-4" />}
+              {LIVE_FALLBACK_LABEL}
+            </Button>
+          )}
           <Button type="button" variant="outline" size="lg" className="h-12 rounded-full px-6" onClick={onLeave}>
             {reason === "other-tab" ? LIVE_BACK_LABEL : LIVE_LEAVE_LABEL}
           </Button>

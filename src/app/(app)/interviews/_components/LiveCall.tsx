@@ -35,6 +35,9 @@ type LiveCallProps = {
   onClose: (
     result: Pick<LiveCallState, "refusal" | "joinDisabledUntil" | "completed">,
   ) => void;
+  /** "Continue with voice answers" on the "interviewer didn't join" screen (U8c3); the container runs the fallback. */
+  onFallback: () => void;
+  fallbackBusy: boolean;
 };
 
 /**
@@ -47,6 +50,8 @@ export default function LiveCall({
   checkMic,
   releaseCamera,
   onClose,
+  onFallback,
+  fallbackBusy,
 }: LiveCallProps) {
   const { room, port } = useLiveRoom();
   const { mutateAsync: fetchToken } = useLiveTokenMutation(sessionId);
@@ -81,6 +86,8 @@ export default function LiveCall({
         reason={state.reason}
         onLeave={leave}
         onRejoin={join}
+        onFallback={onFallback}
+        fallbackBusy={fallbackBusy}
       />
     </RoomContext.Provider>
   );
@@ -91,11 +98,15 @@ function CallBody({
   reason,
   onLeave,
   onRejoin,
+  onFallback,
+  fallbackBusy,
 }: {
   phase: Exclude<LiveCallState["phase"], "idle">;
   reason: LiveCallState["reason"];
   onLeave: () => void;
   onRejoin: () => void;
+  onFallback: () => void;
+  fallbackBusy: boolean;
 }) {
   const { state: agentState, audioTrack } = useVoiceAssistant();
   const updates = useLiveCaptions(useRoomContext());
@@ -133,6 +144,8 @@ function CallBody({
       captions={captions}
       onLeave={onLeave}
       onRejoin={onRejoin}
+      onFallback={onFallback}
+      fallbackBusy={fallbackBusy}
     />
   );
 }
