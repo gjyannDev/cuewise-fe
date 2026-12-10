@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEVICE_ERROR_MESSAGES, type LevelSource } from "@/lib/media";
 import { InterviewLobby } from "@/modules/interviews/components/room/InterviewLobby";
 import {
+  LIVE_HEADPHONES_NOTE,
   LOBBY_TIP,
   MIC_CHECK_MESSAGES,
   MIC_TEST_HEARD,
@@ -73,6 +74,22 @@ describe("InterviewLobby", () => {
     it("has no Join live button without a live offer (AC1)", () => {
       renderLobby();
       expect(screen.queryByRole("button", { name: /Join live/ })).toBeNull();
+    });
+
+    it("says headphones are required and describes Join live with it (U8c2 AC6)", () => {
+      renderLobby({ live });
+      const note = screen.getByText(LIVE_HEADPHONES_NOTE);
+      expect(note.id).not.toBe("");
+      expect(
+        screen
+          .getByRole("button", { name: "Join live" })
+          .getAttribute("aria-describedby"),
+      ).toBe(note.id);
+    });
+
+    it("has no headphones line without a live offer (U8c2 EC11)", () => {
+      renderLobby();
+      expect(screen.queryByText(LIVE_HEADPHONES_NOTE)).toBeNull();
     });
 
     it("starts the call on press", () => {

@@ -108,6 +108,7 @@ export const LIVE_TOKEN_MESSAGES = {
 export const liveRateLimitedMessage = (seconds: number) => `Too many attempts. Try again in ${seconds} s.`;
 
 export const LIVE_JOIN_LABEL = "Join live";
+export const LIVE_HEADPHONES_NOTE = "Headphones required: the interviewer can hear your speakers.";
 /** How many caption lines stay on screen (the last few, newest at the bottom). */
 export const LIVE_CAPTION_LINES = 4;
 export const LIVE_CAPTIONS_LABEL = "Captions";

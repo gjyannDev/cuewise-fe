@@ -7,6 +7,7 @@ import {
   VideoOffIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -20,6 +21,7 @@ import { cn } from "@/lib/utils";
 
 import {
   CONTROL_LABELS,
+  LIVE_HEADPHONES_NOTE,
   LIVE_JOIN_LABEL,
   LOBBY_TIP,
   MIC_CHECK_MESSAGES,
@@ -85,6 +87,7 @@ export function InterviewLobby({
   onJoin,
   live,
 }: InterviewLobbyProps) {
+  const headphonesId = useId();
   const cameraOn = cameraStream !== null;
   const micProblem =
     mic === "checking" || mic === "ready" ? null : MIC_CHECK_MESSAGES[mic];
@@ -218,6 +221,7 @@ export function InterviewLobby({
               size="lg"
               className="h-12 rounded-full px-8 text-base"
               disabled={live.waitSeconds > 0}
+              aria-describedby={headphonesId}
               onClick={live.onJoin}
             >
               <PhoneIcon aria-hidden data-icon="inline-start" />
@@ -239,6 +243,15 @@ export function InterviewLobby({
             </Button>
           )}
         </div>
+
+        {live && (
+          <p
+            id={headphonesId}
+            className="max-w-sm text-sm text-muted-foreground"
+          >
+            {LIVE_HEADPHONES_NOTE}
+          </p>
+        )}
 
         {live?.message && (
           <p role="alert" className="max-w-sm text-sm text-destructive">
