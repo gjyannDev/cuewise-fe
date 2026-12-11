@@ -17,6 +17,7 @@ const session = {
   level: "junior",
   interview_type: "mixed",
   question_count: 3,
+  duration_minutes: null,
   status: "in_progress",
   use_profile: false,
   created_at: "2026-11-16T09:00:00Z",

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
   ANSWER_MAX_LENGTH,
+  DURATION_MINUTES,
   FEEDBACK_CRITERIA,
   FEEDBACK_STATUSES,
   HISTORY_PAGE_SIZES,
@@ -11,8 +12,6 @@ import {
   JOB_PASTE_FORMATS,
   JOB_URL_MAX_LENGTH,
   LEVELS,
-  MAX_QUESTION_COUNT,
-  MIN_QUESTION_COUNT,
   QUESTION_CATEGORIES,
   QUESTION_KINDS,
   ROLES,
@@ -31,21 +30,18 @@ export const interviewTypeSchema = z.enum(INTERVIEW_TYPES, {
   error: "Choose an interview style",
 });
 
-const questionCountMessage = `Choose between ${MIN_QUESTION_COUNT} and ${MAX_QUESTION_COUNT} questions`;
+const durationMinutesMessage = "Choose how long you have";
 
 /**
  * The setup form. Its output is exactly the POST /interviews body: cuewise-be forbids extra keys and
- * stores a blank job description as null, so a blank one is dropped here instead of sent.
+ * stores a blank job description as null, so a blank one is dropped here instead of sent. The form sends minutes only;
+ * cuewise-be turns them into a number of questions.
  */
 export const startInterviewFormSchema = z.object({
   role: roleSchema,
   level: levelSchema,
   interview_type: interviewTypeSchema,
-  question_count: z
-    .number({ error: questionCountMessage })
-    .int(questionCountMessage)
-    .min(MIN_QUESTION_COUNT, questionCountMessage)
-    .max(MAX_QUESTION_COUNT, questionCountMessage),
+  duration_minutes: z.literal(DURATION_MINUTES, { error: durationMinutesMessage }),
   job_description: z
     .string()
     .trim()
@@ -103,6 +99,8 @@ const sessionSchema = z.object({
   level: levelSchema,
   interview_type: interviewTypeSchema,
   question_count: z.number().int(),
+  // Minutes the candidate chose; null for an interview started with a question count (all of them before T1).
+  duration_minutes: z.number().int().nullable(),
   job_description: z.string().nullable(),
   // Whether main questions may draw on the candidate's résumé profile (Slice 8d). Never the profile itself.
   use_profile: z.boolean(),
@@ -275,6 +273,7 @@ export const interviewListItemSchema = z.object({
   interview_type: interviewTypeSchema,
   status: z.enum(SESSION_STATUSES),
   question_count: z.number().int(),
+  duration_minutes: z.number().int().nullable(),
   answered_count: z.number().int(),
   // A real timestamp, so formatting it can't fail while the table renders.
   created_at: z.iso.datetime({ offset: true }),

@@ -25,6 +25,7 @@ const interview = {
     level: "junior",
     interview_type: "mixed",
     question_count: 5,
+    duration_minutes: null,
     job_description: null,
     use_profile: false,
     status: "in_progress",
@@ -52,7 +53,7 @@ describe("interviewsService", () => {
       role: "backend",
       level: "junior",
       interview_type: "mixed",
-      question_count: 5,
+      duration_minutes: 10,
       use_profile: true,
     } as const;
 

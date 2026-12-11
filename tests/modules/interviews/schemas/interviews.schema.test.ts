@@ -62,12 +62,12 @@ describe("startInterviewFormSchema", () => {
     expect(startInterviewFormSchema.safeParse(valid).success).toBe(true);
   });
 
-  it("defaults to a mixed interview of 5 questions with no role or level, without the résumé", () => {
+  it("defaults to a mixed interview of 10 minutes with no role or level, without the résumé", () => {
     expect(DEFAULT_START_VALUES).toEqual({
       role: undefined,
       level: undefined,
       interview_type: "mixed",
-      question_count: 5,
+      duration_minutes: 10,
       job_description: "",
       use_profile: false,
     });
@@ -93,14 +93,24 @@ describe("startInterviewFormSchema", () => {
     expect(ROLE_LABELS).toMatchObject({ designer: "UI/UX Designer", qa: "QA Engineer", devops: "DevOps Engineer" });
   });
 
-  it.each([0, 11, 2.5])("rejects a question count of %s", (question_count) => {
-    expect(issuesFor(startInterviewFormSchema.safeParse({ ...valid, question_count }))).toEqual([
-      "question_count",
+  it.each([0, 7, 20, 10.5, "10", null])("rejects %j minutes: only 5, 10 or 15 (T1 FR7)", (duration_minutes) => {
+    expect(issuesFor(startInterviewFormSchema.safeParse({ ...valid, duration_minutes }))).toEqual([
+      "duration_minutes",
     ]);
   });
 
-  it.each([1, 10])("accepts a question count of %s", (question_count) => {
-    expect(startInterviewFormSchema.safeParse({ ...valid, question_count }).success).toBe(true);
+  it("puts an error on duration_minutes when no length is chosen (T1 FR7)", () => {
+    const withoutMinutes = Object.fromEntries(Object.entries(valid).filter(([key]) => key !== "duration_minutes"));
+
+    expect(issuesFor(startInterviewFormSchema.safeParse(withoutMinutes))).toEqual(["duration_minutes"]);
+  });
+
+  it.each([5, 10, 15])("accepts %i minutes (T1 FR7)", (duration_minutes) => {
+    expect(startInterviewFormSchema.safeParse({ ...valid, duration_minutes }).success).toBe(true);
+  });
+
+  it("never sends a question count: the form's output carries minutes only (T1 FR7)", () => {
+    expect(startInterviewFormSchema.parse({ ...valid, question_count: 3 })).not.toHaveProperty("question_count");
   });
 
   it("rejects a job description over 2000 characters and accepts exactly 2000", () => {
@@ -116,7 +126,7 @@ describe("startInterviewFormSchema", () => {
       role: "backend",
       level: "junior",
       interview_type: "mixed",
-      question_count: 5,
+      duration_minutes: 10,
       use_profile: false,
     });
   });
@@ -149,6 +159,7 @@ describe("interviewSchema", () => {
       level: "junior",
       interview_type: "mixed",
       question_count: 5,
+      duration_minutes: null,
       job_description: null,
       use_profile: false,
       status: "in_progress",
@@ -166,6 +177,18 @@ describe("interviewSchema", () => {
 
   it("parses a POST /interviews response", () => {
     expect(interviewSchema.parse(response)).toEqual(response);
+  });
+
+  it("keeps the minutes of a time-based interview (T1 FR6)", () => {
+    const timed = { ...response, session: { ...response.session, question_count: 6, duration_minutes: 10 } };
+
+    expect(interviewSchema.parse(timed).session.duration_minutes).toBe(10);
+  });
+
+  it("refuses a session that leaves duration_minutes out: null is how the backend says no minutes (T1 EC8)", () => {
+    const session = Object.fromEntries(Object.entries(response.session).filter(([key]) => key !== "duration_minutes"));
+
+    expect(interviewSchema.safeParse({ ...response, session }).success).toBe(false);
   });
 
   it("reads whether the interview uses the résumé (AC13, EC15)", () => {
@@ -255,6 +278,7 @@ describe("answerResponseSchema", () => {
     level: "senior",
     interview_type: "technical",
     question_count: 2,
+    duration_minutes: null,
     job_description: null,
     use_profile: false,
     status: "in_progress",

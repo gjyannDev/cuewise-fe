@@ -34,10 +34,21 @@ export const formatQuestionCaption = (
 /** A rough length for the lobby: a few minutes a question, rounded up to the next 5 (a guide, not a promise). */
 export const estimateMinutes = (questionCount: number) => Math.ceil((questionCount * MINUTES_PER_QUESTION) / 5) * 5;
 
+/** The minutes a candidate chose, said as a guide ("about 10 min"), not a promise. */
+export const formatDurationMinutes = (minutes: number) => `about ${minutes} min`;
+
+/** An interview's length as the candidate thinks of it: the minutes they chose, or the count for one made without. */
+export const formatInterviewLength = ({
+  duration_minutes,
+  question_count,
+}: Pick<InterviewSession, "duration_minutes" | "question_count">) =>
+  duration_minutes === null ? formatQuestionCount(question_count) : formatDurationMinutes(duration_minutes);
+
 /** The lobby's one-line summary: "Junior Backend · 3 questions · about 10 min". */
 export const formatLobbySummary = ({
   level,
   role,
   question_count,
-}: Pick<InterviewSession, "level" | "role" | "question_count">) =>
-  `${LEVEL_LABELS[level]} ${ROLE_LABELS[role]} · ${formatQuestionCount(question_count)} · about ${estimateMinutes(question_count)} min`;
+  duration_minutes,
+}: Pick<InterviewSession, "level" | "role" | "question_count" | "duration_minutes">) =>
+  `${LEVEL_LABELS[level]} ${ROLE_LABELS[role]} · ${formatQuestionCount(question_count)} · ${formatDurationMinutes(duration_minutes ?? estimateMinutes(question_count))}`;

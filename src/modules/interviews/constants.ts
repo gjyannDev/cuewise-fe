@@ -17,8 +17,6 @@ export const TRANSCRIPT_KINDS = ["question", "answer", "reaction"] as const;
 /** What a streamed answer turn is doing (cuewise-be `TurnPhase`). */
 export const TURN_PHASES = ["received", "deciding", "writing"] as const;
 
-export const MIN_QUESTION_COUNT = 1;
-export const MAX_QUESTION_COUNT = 10;
 export const JOB_DESCRIPTION_MAX_LENGTH = 2000;
 export const ANSWER_MAX_LENGTH = 2000;
 
@@ -293,12 +291,16 @@ export const INTERVIEW_TYPE_OPTIONS = [
   { value: "mixed", label: "Mixed", description: "A balance of both, like most real interviews." },
 ] as const satisfies readonly { value: (typeof INTERVIEW_TYPES)[number]; label: string; description: string }[];
 
+/** The lengths the setup form offers; cuewise-be turns the minutes into a number of main questions (keep in step). */
+export const DURATION_MINUTES = [5, 10, 15] as const;
+export const DURATION_MINUTES_OPTIONS = DURATION_MINUTES.map((value) => ({ value, label: `${value} min` }));
+
 /** Role and level start unset so the user makes a deliberate choice. The résumé is opt-in for every interview. */
 export const DEFAULT_START_VALUES = {
   role: undefined,
   level: undefined,
   interview_type: "mixed",
-  question_count: 5,
+  duration_minutes: 10,
   job_description: "",
   use_profile: false,
 } as const;

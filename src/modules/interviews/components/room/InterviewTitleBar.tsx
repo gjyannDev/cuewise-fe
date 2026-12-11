@@ -18,8 +18,8 @@ import { Progress } from "@/components/ui/progress";
 import { INTERVIEW_TYPE_LABELS } from "@/modules/interviews/constants";
 import type { InterviewSession } from "@/modules/interviews/types/interviews.types";
 import {
+  formatInterviewLength,
   formatInterviewTitle,
-  formatQuestionCount,
   formatQuestionPosition,
 } from "@/modules/interviews/utils/format.utils";
 import { EndInterviewDialog } from "./EndInterviewDialog";
@@ -55,7 +55,7 @@ export function InterviewTitleBar({ session, mainNumber, onEnd }: InterviewTitle
           <DropdownMenuLabel className="flex flex-col gap-0.5 font-normal">
             <span className="text-xs text-muted-foreground">Details</span>
             <span>
-              {INTERVIEW_TYPE_LABELS[session.interview_type]} · {formatQuestionCount(session.question_count)}
+              {INTERVIEW_TYPE_LABELS[session.interview_type]} · {formatInterviewLength(session)}
             </span>
           </DropdownMenuLabel>
           {onEnd && (

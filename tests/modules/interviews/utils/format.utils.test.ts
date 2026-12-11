@@ -6,6 +6,7 @@ import {
   formatClock,
   formatInterviewCount,
   formatInterviewDate,
+  formatInterviewLength,
   formatInterviewTitle,
   formatLobbySummary,
   formatProgress,
@@ -94,16 +95,33 @@ describe("estimateMinutes", () => {
   });
 });
 
+describe("formatInterviewLength", () => {
+  it("shows the minutes the candidate chose when there are some (T1 AC6, EC9)", () => {
+    expect(formatInterviewLength({ duration_minutes: 10, question_count: 6 })).toBe("about 10 min");
+  });
+
+  it("falls back to the question count for an interview made before minutes (T1 AC6, EC8)", () => {
+    expect(formatInterviewLength({ duration_minutes: null, question_count: 4 })).toBe("4 questions");
+    expect(formatInterviewLength({ duration_minutes: null, question_count: 1 })).toBe("1 question");
+  });
+});
+
 describe("formatLobbySummary", () => {
   it("names the level, role, question count and rough length (AC17)", () => {
-    expect(formatLobbySummary({ level: "junior", role: "backend", question_count: 3 })).toBe(
+    expect(formatLobbySummary({ level: "junior", role: "backend", question_count: 3, duration_minutes: null })).toBe(
       "Junior Backend · 3 questions · about 10 min",
     );
   });
 
   it("says question in the singular for one", () => {
-    expect(formatLobbySummary({ level: "senior", role: "frontend", question_count: 1 })).toBe(
+    expect(formatLobbySummary({ level: "senior", role: "frontend", question_count: 1, duration_minutes: null })).toBe(
       "Senior Frontend · 1 question · about 5 min",
+    );
+  });
+
+  it("uses the chosen minutes instead of the estimate when there are some (T1 AC6, EC9)", () => {
+    expect(formatLobbySummary({ level: "mid", role: "data", question_count: 6, duration_minutes: 10 })).toBe(
+      "Mid-level Data · 6 questions · about 10 min",
     );
   });
 });

@@ -23,7 +23,7 @@ const FORM_FIELDS = new Set<string>([
   "role",
   "level",
   "interview_type",
-  "question_count",
+  "duration_minutes",
   "job_description",
   "use_profile",
 ] satisfies (keyof StartInterviewFormValues)[]);
@@ -32,7 +32,7 @@ const FORM_FIELDS = new Set<string>([
  * Field errors to show on the setup form after a failed start, or null when the error belongs in a toast.
  * cuewise-be has two 409s here. PROFILE_REQUIRED (use_profile with no stored résumé) goes under the résumé toggle.
  * NOT_ENOUGH_QUESTIONS (the bank can't fill this role/level/type/count) names no field in its details, so it goes
- * under the question count, the field the user is most likely to change.
+ * under the length choice, the field the user is most likely to change.
  */
 export function getStartErrorResult(error: unknown): StartInterviewFieldErrors | null {
   const apiError = parseApiError(error);
@@ -40,7 +40,7 @@ export function getStartErrorResult(error: unknown): StartInterviewFieldErrors |
   if (apiError.status === 409) {
     return apiError.code === START_ERROR_CODES.profileRequired
       ? { use_profile: apiError.message }
-      : { question_count: apiError.message };
+      : { duration_minutes: apiError.message };
   }
 
   const fieldErrors = Object.fromEntries(

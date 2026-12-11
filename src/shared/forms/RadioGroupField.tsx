@@ -14,7 +14,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 
 type RadioOption = {
-  value: string;
+  /** A number is kept a number in the form: the group itself only deals in strings. */
+  value: string | number;
   label: string;
   description?: string;
   icon?: LucideIcon;
@@ -70,8 +71,10 @@ export function RadioGroupField<TFieldValues extends FieldValues>({
 
           return (
             <RadioGroup
-              value={field.value ?? ""}
-              onValueChange={field.onChange}
+              value={field.value == null ? "" : String(field.value)}
+              onValueChange={(chosen) =>
+                field.onChange(options.find((option) => String(option.value) === chosen)?.value ?? chosen)
+              }
               onBlur={field.onBlur}
               disabled={disabled}
               aria-labelledby={labelId}
@@ -98,7 +101,7 @@ export function RadioGroupField<TFieldValues extends FieldValues>({
                     {/* The real radio stays in the tab order and drives keyboard/screen-reader behavior; the label is the visual. */}
                     <RadioGroupItem
                       id={id}
-                      value={option.value}
+                      value={String(option.value)}
                       ref={option.value === focusValue ? field.ref : undefined}
                       className="absolute opacity-0"
                     />

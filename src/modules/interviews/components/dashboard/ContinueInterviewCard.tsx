@@ -8,9 +8,9 @@ import { DASHBOARD_COPY, INTERVIEW_TYPE_LABELS, INTERVIEWS_ROUTE } from "@/modul
 import type { SectionStatus } from "@/modules/interviews/hooks/use-dashboard-overview";
 import type { InterviewListItem } from "@/modules/interviews/types/interviews.types";
 import {
+  formatInterviewLength,
   formatInterviewTitle,
   formatProgress,
-  formatQuestionCount,
 } from "@/modules/interviews/utils/format.utils";
 
 import { DASHBOARD_LABEL_CLASS, DASHBOARD_TITLE_CLASS } from "./dashboard.styles";
@@ -45,7 +45,7 @@ export function ContinueInterviewCard({ status, interview, onRetry }: ContinueIn
         <div className="flex flex-col gap-1">
           <p className="font-display text-lg font-semibold">{formatInterviewTitle(interview)}</p>
           <p className="text-sm text-muted-foreground">
-            {INTERVIEW_TYPE_LABELS[interview.interview_type]} · {formatQuestionCount(interview.question_count)}
+            {INTERVIEW_TYPE_LABELS[interview.interview_type]} · {formatInterviewLength(interview)}
           </p>
         </div>
         <div className="flex flex-col gap-2">

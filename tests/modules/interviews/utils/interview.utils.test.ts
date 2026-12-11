@@ -31,14 +31,14 @@ describe("parseSessionParam", () => {
 });
 
 describe("getStartErrorResult", () => {
-  it("puts a 409 (not enough questions) under the question count", () => {
+  it("puts a 409 (not enough questions) under the length choice", () => {
     // Shape verified against cuewise-be: the code is specific and the details name no form field.
     const error = axiosErrorWith(
       409,
       errorBody("NOT_ENOUGH_QUESTIONS", "Not enough questions for this setup", { requested: 10, available: 7 }),
     );
 
-    expect(getStartErrorResult(error)).toEqual({ question_count: "Not enough questions for this setup" });
+    expect(getStartErrorResult(error)).toEqual({ duration_minutes: "Not enough questions for this setup" });
   });
 
   it("puts a 409 PROFILE_REQUIRED under the résumé toggle, not the question count (AC12, EC17)", () => {
@@ -63,13 +63,13 @@ describe("getStartErrorResult", () => {
       422,
       errorBody("VALIDATION_ERROR", "Invalid input", [
         { field: "body.role", issue: "Input should be 'frontend', 'backend'" },
-        { field: "body.question_count", issue: "Input should be less than or equal to 10" },
+        { field: "body.duration_minutes", issue: "Value error, duration_minutes must be one of (5, 10, 15)" },
       ]),
     );
 
     expect(getStartErrorResult(error)).toEqual({
       role: "Input should be 'frontend', 'backend'",
-      question_count: "Input should be less than or equal to 10",
+      duration_minutes: "Value error, duration_minutes must be one of (5, 10, 15)",
     });
   });
 
@@ -97,6 +97,7 @@ const session: Interview["session"] = {
   level: "mid",
   interview_type: "behavioral",
   question_count: 3,
+  duration_minutes: null,
   job_description: null,
   use_profile: false,
   status: "in_progress",

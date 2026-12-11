@@ -26,12 +26,12 @@ import { CheckBoxFieldWithDescription } from "@/shared/forms/CheckBoxFieldWithDe
 import { InputWithActionField } from "@/shared/forms/InputWithActionField";
 import { RadioGroupField } from "@/shared/forms/RadioGroupField";
 import { SelectField } from "@/shared/forms/SelectField";
-import { SliderField } from "@/shared/forms/SliderField";
 import { TextAreaField } from "@/shared/forms/TextAreaField";
 import { LoadingOverlay } from "@/shared/ui/LoadingOverlay";
 
 import {
   DEFAULT_START_VALUES,
+  DURATION_MINUTES_OPTIONS,
   INTERVIEW_TYPE_LABELS,
   INTERVIEW_TYPE_OPTIONS,
   JOB_DESCRIPTION_MAX_LENGTH,
@@ -43,8 +43,6 @@ import {
   JOB_LINK_PLACEHOLDER,
   LEVEL_LABELS,
   LEVEL_OPTIONS,
-  MAX_QUESTION_COUNT,
-  MIN_QUESTION_COUNT,
   ROLE_LABELS,
   ROLE_OPTIONS,
   SETUP_LOADING_COPY,
@@ -61,7 +59,7 @@ import type {
   StartInterviewFormValues,
   StartInterviewRequest,
 } from "@/modules/interviews/types/interviews.types";
-import { formatQuestionCount } from "@/modules/interviews/utils/format.utils";
+import { formatDurationMinutes } from "@/modules/interviews/utils/format.utils";
 import { RESUME_PROVIDER_NOTICE, RESUME_ROUTE } from "@/modules/profile/constants";
 
 type InterviewConfigFormProps = {
@@ -88,9 +86,9 @@ export function InterviewConfigForm({ isPending, onSubmit, jobImport, resumeStat
     mode: "onTouched",
   });
   const { errors, isSubmitting } = form.formState;
-  const [role, level, interviewType, questionCount, jobDescription, useProfile] = useWatch({
+  const [role, level, interviewType, durationMinutes, jobDescription, useProfile] = useWatch({
     control: form.control,
-    name: ["role", "level", "interview_type", "question_count", "job_description", "use_profile"],
+    name: ["role", "level", "interview_type", "duration_minutes", "job_description", "use_profile"],
   });
   const jobDescriptionLength = jobDescription?.length ?? 0;
   const { setValue, setFocus } = form;
@@ -137,7 +135,7 @@ export function InterviewConfigForm({ isPending, onSubmit, jobImport, resumeStat
     { label: "Role", value: role ? ROLE_LABELS[role] : notChosen },
     { label: "Level", value: level ? LEVEL_LABELS[level] : notChosen },
     { label: "Style", value: interviewType ? INTERVIEW_TYPE_LABELS[interviewType] : notChosen },
-    { label: "Length", value: formatQuestionCount(questionCount) },
+    { label: "Length", value: durationMinutes ? formatDurationMinutes(durationMinutes) : notChosen },
     { label: "Job description", value: jobDescription?.trim() ? "Added" : notChosen },
     { label: "Résumé", value: useProfile ? "Used" : notChosen },
   ];
@@ -176,17 +174,16 @@ export function InterviewConfigForm({ isPending, onSubmit, jobImport, resumeStat
           <SectionCard
             icon={ListOrderedIcon}
             title="Length"
-            description="A few for a quick warm-up, more for a full mock interview."
+            description="Pick the time you have; the interview fits it."
           >
-            <SliderField
-              name="question_count"
-              label="Number of questions"
+            <RadioGroupField
+              name="duration_minutes"
+              label="How long do you have?"
               control={form.control}
-              min={MIN_QUESTION_COUNT}
-              max={MAX_QUESTION_COUNT}
-              formatValue={formatQuestionCount}
+              options={DURATION_MINUTES_OPTIONS}
+              variant="segmented"
               disabled={isBusy}
-              error={errors.question_count?.message}
+              error={errors.duration_minutes?.message}
             />
           </SectionCard>
 
