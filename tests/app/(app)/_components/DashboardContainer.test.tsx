@@ -143,17 +143,18 @@ describe("DashboardContainer", () => {
     });
   });
 
-  describe("recent interviews, custom (C2 AC8)", () => {
-    it("opens the transcript of a completed custom interview, not its feedback (EC18)", () => {
+  describe("recent interviews, custom (C3 AC8)", () => {
+    it("opens the feedback of a completed custom interview like a generated one", () => {
       const custom = interviewListItem({ id: CUSTOM_ID, mode: "custom", status: "completed" });
       arrange({ view: overview({ recent: [custom, completed], latestCompleted: completed }) });
       const card = screen.getByRole("heading", { name: "Recent interviews" }).closest("[data-slot=card]");
       const list = within(card as HTMLElement);
 
-      expect(list.getByRole("link", { name: /^View transcript of / }).getAttribute("href")).toBe(
-        `/interviews?session=${CUSTOM_ID}`,
-      );
-      expect(list.getAllByRole("link", { name: /^View feedback for / })).toHaveLength(1);
+      expect(list.queryByRole("link", { name: /^View transcript of / })).toBeNull();
+      expect(list.getAllByRole("link", { name: /^View feedback for / }).map((link) => link.getAttribute("href"))).toEqual([
+        `/interviews/${CUSTOM_ID}/feedback`,
+        `/interviews/${COMPLETED_ID}/feedback`,
+      ]);
     });
   });
 
@@ -217,25 +218,21 @@ describe("DashboardContainer", () => {
     });
   });
 
-  describe("latest feedback, custom (C2 AC9)", () => {
+  describe("latest feedback, custom (C3 AC8)", () => {
     const custom = interviewListItem({ id: CUSTOM_ID, mode: "custom", status: "completed" });
-    // A query with no id is idle, so it reports "pending" forever: the card must not wait on it.
-    const arrangeCustom = () => arrange({ view: overview({ latestCompleted: custom }), feedbackPending: true });
 
-    it("shows a note and a transcript link, and never asks for feedback (EC23)", () => {
-      arrangeCustom();
+    it("shows its score and a feedback link like a generated interview", () => {
+      arrange({ view: overview({ latestCompleted: custom }) });
 
-      expect(screen.getByText(/feedback isn't available for interviews made from your own questions yet/i)).toBeTruthy();
-      expect(href("View transcript")).toBe(`/interviews?session=${CUSTOM_ID}`);
-      const card = screen.getByRole("heading", { name: "Latest feedback" }).closest("[data-slot=card]");
-      expect(within(card as HTMLElement).queryByRole("link", { name: /feedback/i })).toBeNull();
-      expect(screen.queryByText("Loading your feedback…")).toBeNull();
+      expect(screen.getByText("3.6")).toBeTruthy();
+      expect(href("View feedback")).toBe(`/interviews/${CUSTOM_ID}/feedback`);
     });
 
-    it("makes no feedback request for it and never generates (EC24)", () => {
-      arrangeCustom();
+    it("asks the feedback page to generate when none was requested, and reads its own feedback", () => {
+      arrange({ view: overview({ latestCompleted: custom }), stored: null });
 
-      expect(vi.mocked(useFeedbackQuery)).toHaveBeenCalledWith(undefined);
+      expect(href("Get feedback")).toBe(`/interviews/${CUSTOM_ID}/feedback?start=1`);
+      expect(vi.mocked(useFeedbackQuery)).toHaveBeenCalledWith(CUSTOM_ID);
       expect(vi.mocked(useGenerateFeedbackMutation)).not.toHaveBeenCalled();
     });
   });

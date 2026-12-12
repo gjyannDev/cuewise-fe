@@ -210,26 +210,12 @@ describe("parseFeedbackStartParam", () => {
   });
 });
 
-describe("custom interviews have no feedback (C2 AC10, EC26)", () => {
-  it("maps a 409 CUSTOM_FEEDBACK_UNAVAILABLE to its own result, not to a generic failure", () => {
+describe("the retired custom-interview refusal (C3 EC19)", () => {
+  it("maps a 409 with the old CUSTOM_FEEDBACK_UNAVAILABLE code to the generic failure path", () => {
     const error = axiosErrorWith(409, errorBody("CUSTOM_FEEDBACK_UNAVAILABLE", "Feedback isn't available for this interview"));
 
-    expect(getFeedbackErrorResult(error)).toEqual({ kind: "customUnavailable" });
+    expect(getFeedbackErrorResult(error)).toEqual({ kind: "unknown" });
   });
-
-  it("shows that result as its own screen", () => {
-    const input: FeedbackViewInput = {
-      stored: null,
-      queryError: undefined,
-      generateError: { kind: "customUnavailable" },
-      isGenerating: false,
-      startRequested: true,
-      isStalled: false,
-    };
-
-    expect(getFeedbackView(input)).toEqual({ kind: "customUnavailable" });
-  });
-
   it("keeps the other 409 codes on their screens", () => {
     const notCompleted = axiosErrorWith(409, errorBody("INTERVIEW_NOT_COMPLETED", "x"));
     const inProgress = axiosErrorWith(409, errorBody("FEEDBACK_IN_PROGRESS", "x"));

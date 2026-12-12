@@ -30,7 +30,6 @@ export const completionRate = (completed: number, total: number) =>
   total === 0 ? null : Math.round((completed / total) * 100);
 
 export type FeedbackSnapshot =
-  | { kind: "custom" }
   | { kind: "score"; overall: number; takeaway: string | null }
   | { kind: "summary"; summary: string | null }
   | { kind: "pending"; reason: "none" | "generating" | "failed" };

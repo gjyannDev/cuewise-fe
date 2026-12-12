@@ -2,12 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { HISTORY_DEFAULT_PARAMS, HISTORY_ROUTE } from "@/modules/interviews/constants";
 import type { HistoryParams } from "@/modules/interviews/types/interviews.types";
-import { interviewListItem } from "@tests/helpers/interviews";
 import {
   applyPaginationChange,
   applySortingChange,
   buildHistoryHref,
-  interviewResultHref,
   parseHistoryParams,
   toHistoryListParams,
   toPaginationState,
@@ -184,15 +182,5 @@ describe("applySortingChange", () => {
 
     expect(applySortingChange(sorted, [])).toEqual(params());
     expect(applySortingChange(sorted, [{ id: "progress", desc: true }])).toEqual(params());
-  });
-});
-
-describe("interviewResultHref (C2 FR11)", () => {
-  it("opens the feedback of a generated interview and the transcript of a custom one", () => {
-    const generated = interviewListItem({ id: "g1", mode: "generated" });
-    const custom = interviewListItem({ id: "c 1", mode: "custom" });
-
-    expect(interviewResultHref(generated)).toBe("/interviews/g1/feedback");
-    expect(interviewResultHref(custom)).toBe("/interviews?session=c%201");
   });
 });

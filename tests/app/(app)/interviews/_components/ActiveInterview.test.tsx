@@ -9,14 +9,14 @@ import type { Interview } from "@/modules/interviews/types/interviews.types";
 import { answerResponse, Q1, SESSION_ID } from "@tests/helpers/interviews";
 
 // The devices, the turn and the call are tested on their own. Here they are stand-ins, so what is observed is which
-// path ActiveInterview takes when an interview finishes and which closing card it picks (C2 AC6, AC7).
+// path ActiveInterview takes when an interview finishes and which closing card it picks. A custom interview takes
+// the same path as a generated one (C3 AC1, AC9).
 const mocks = vi.hoisted(() => ({
   complete: vi.fn(),
   readStatus: vi.fn(),
   phase: "lobby" as string,
   liveProps: null as null | Record<string, (...args: never[]) => unknown>,
   fallback: null as null | { onCompleted: () => void },
-  completion: null as null | { onFinished: () => void },
 }));
 
 vi.mock("next/dynamic", () => ({
@@ -86,10 +86,7 @@ vi.mock("@/modules/interviews/hooks/use-voice-fallback", () => {
   };
 });
 vi.mock("@/modules/interviews/hooks/use-interview-completion", () => ({
-  useInterviewCompletion: (options: { onFinished: () => void }) => {
-    mocks.completion = options;
-    return { complete: mocks.complete, finishing: false };
-  },
+  useInterviewCompletion: () => ({ complete: mocks.complete }),
 }));
 vi.mock("@/modules/interviews/queries/interviews.queries", () => ({
   useReadInterviewStatus: () => mocks.readStatus,
@@ -176,39 +173,25 @@ describe("ActiveInterview: the three ways a live interview finishes (C2 AC7, EC1
 
     expect(mocks.complete).toHaveBeenCalledTimes(1);
   });
-
-  it("turns into the read-only room with the custom closing card once the hook says it finished", () => {
-    renderRoom("custom");
-    expect(screen.getByRole("button", { name: "Join live" })).toBeTruthy();
-
-    act(() => mocks.completion!.onFinished());
-
-    expect(screen.queryByRole("button", { name: "Join live" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "Interview complete" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Get feedback" })).toBeNull();
-  });
 });
 
-describe("ActiveInterview: the closing card follows the interview's mode (C2 AC6, EC25)", () => {
+describe("ActiveInterview: the closing card is the same for every mode (C3 AC1, AC9)", () => {
   it.each([
-    ["the live room", "in_progress", "closed"],
-    ["the finished room", "completed", "lobby"],
-  ] as const)("shows no feedback for a custom interview in %s", (_, over, phase) => {
+    ["generated", "the live room", "in_progress", "closed"],
+    ["generated", "the finished room", "completed", "lobby"],
+    ["custom", "the live room", "in_progress", "closed"],
+    ["custom", "the finished room", "completed", "lobby"],
+  ] as const)("offers feedback for a %s interview in %s", (mode, _, over, phase) => {
     mocks.phase = phase;
-    renderRoom("custom", over);
+    renderRoom(mode, over);
 
     expect(screen.getByRole("heading", { name: "Interview complete" })).toBeTruthy();
-    expect(screen.getByText(/your answers are in the transcript/i)).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Get feedback" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Get feedback" }).getAttribute("href")).toBe(feedbackStartRoute(SESSION_ID));
   });
 
-  it.each([
-    ["the live room", "in_progress", "closed"],
-    ["the finished room", "completed", "lobby"],
-  ] as const)("still offers feedback for a generated interview in %s", (_, over, phase) => {
-    mocks.phase = phase;
-    renderRoom("generated", over);
+  it("keeps the lobby of a custom interview that is still in progress", () => {
+    renderRoom("custom");
 
-    expect(screen.getByRole("link", { name: "Get feedback" }).getAttribute("href")).toBe(feedbackStartRoute(SESSION_ID));
+    expect(screen.getByRole("button", { name: "Join live" })).toBeTruthy();
   });
 });

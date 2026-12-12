@@ -13,7 +13,6 @@ import { InterviewClosingCard } from "@/modules/interviews/components/room/Inter
 import { InterviewLobby } from "@/modules/interviews/components/room/InterviewLobby";
 import { InterviewRoom } from "@/modules/interviews/components/room/InterviewRoom";
 import { RoomControls } from "@/modules/interviews/components/room/RoomControls";
-import { SessionSkeleton } from "@/modules/interviews/components/room/SessionSkeleton";
 import {
   feedbackStartRoute,
   INTERVIEWS_ROUTE,
@@ -72,15 +71,7 @@ export function ActiveInterview(props: ActiveInterviewProps) {
   const [finishedWhenOpened] = useState(
     () => props.isEnded || getInterviewStep(props.interview).kind !== "question",
   );
-  // A custom interview finished on this screen has no feedback to open: it turns into the read-only room (the transcript
-  // and its closing card). Stable, because the live call's close effect depends on what it leads to.
-  const [finishedHere, setFinishedHere] = useState(false);
-  const onFinished = useCallback(() => setFinishedHere(true), []);
-  return finishedWhenOpened || finishedHere ? (
-    <FinishedInterview {...props} />
-  ) : (
-    <LiveInterview {...props} onFinished={onFinished} />
-  );
+  return finishedWhenOpened ? <FinishedInterview {...props} /> : <LiveInterview {...props} />;
 }
 
 /**
@@ -95,10 +86,9 @@ function LiveInterview({
   onEnd,
   onStartNew,
   initials,
-  onFinished,
-}: ActiveInterviewProps & { onFinished: () => void }) {
+}: ActiveInterviewProps) {
   const { session } = interview;
-  const { complete, finishing } = useInterviewCompletion({ session, onFinished });
+  const { complete } = useInterviewCompletion({ session });
   const readStatus = useReadInterviewStatus(session.id);
   const step = getInterviewStep(interview);
   const answer = useInterviewAnswer(session.id, transcript ?? [], session.question_count);
@@ -242,11 +232,6 @@ function LiveInterview({
   // Hiding the page closes the call (use-live-call disconnects); coming back shows the lobby (EC14).
   useLayoutEffect(() => () => setLiveOpen(false), []);
 
-  // A custom interview is being refreshed after it finished: neither the lobby nor Join may show on a completed one.
-  if (finishing) {
-    return <SessionSkeleton />;
-  }
-
   if (phase === "lobby" && liveOpen) {
     return (
       <LiveCall
@@ -308,7 +293,7 @@ function LiveInterview({
   if (!transcript) {
     footer = retryNotice(TRANSCRIPT_ERROR_MESSAGE, onRetryThread);
   } else if (phase === "closed") {
-    const variant = closingVariant(session, isEnded || step.kind === "ended");
+    const variant = isEnded || step.kind === "ended" ? "ended" : "completed";
     closing = (
       <InterviewClosingCard
         variant={variant}
@@ -393,7 +378,7 @@ function LiveInterview({
 /** An interview that was already over when opened: the transcript, replay on interviewer lines, the closing card. */
 function FinishedInterview({ interview, transcript, onRetryThread, isEnded, onStartNew }: ActiveInterviewProps) {
   const { session } = interview;
-  const variant = closingVariant(session, isEnded || getInterviewStep(interview).kind === "ended");
+  const variant = isEnded || getInterviewStep(interview).kind === "ended" ? "ended" : "completed";
   const voice = useInterviewVoice(session.id);
   // Nothing happens on the stage of a finished interview: its transcript starts open.
   const [transcriptOpen, setTranscriptOpen] = useState(true);
@@ -424,12 +409,6 @@ function FinishedInterview({ interview, transcript, onRetryThread, isEnded, onSt
       onJump={() => {}}
     />
   );
-}
-
-/** Ended interviews have no feedback; a custom one that was completed has none yet either, only its transcript. */
-function closingVariant(session: Interview["session"], ended: boolean) {
-  if (ended) return "ended";
-  return session.mode === "custom" ? "customCompleted" : "completed";
 }
 
 function retryNotice(title: string, onRetry: () => void) {

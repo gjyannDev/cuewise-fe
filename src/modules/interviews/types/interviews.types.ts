@@ -402,7 +402,6 @@ export type FeedbackErrorResult = {
     | "notFound"
     | "failed"
     | "unavailable"
-    | "customUnavailable"
     | "rateLimited"
     | "unknown";
 };
@@ -417,7 +416,6 @@ export type FeedbackView =
   | { kind: "insufficient"; message: string | null }
   | { kind: "failed" }
   | { kind: "unavailable" }
-  | { kind: "customUnavailable" }
   | { kind: "notCompleted" }
   | { kind: "notFound" }
   | { kind: "unknown" };

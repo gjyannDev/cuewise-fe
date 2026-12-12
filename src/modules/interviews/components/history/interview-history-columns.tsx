@@ -8,6 +8,7 @@ import { DataTableColumnHeader } from "@/shared/ui/DataTableColumnHeader";
 
 import {
   CUSTOM_MODE_LABEL,
+  feedbackRoute,
   INTERVIEW_TYPE_LABELS,
   INTERVIEWS_ROUTE,
   LEVEL_LABELS,
@@ -17,7 +18,6 @@ import {
 } from "@/modules/interviews/constants";
 import type { InterviewListItem } from "@/modules/interviews/types/interviews.types";
 import { formatInterviewDate, formatProgress } from "@/modules/interviews/utils/format.utils";
-import { interviewResultHref } from "@/modules/interviews/utils/history.utils";
 
 // Both actions share one width, so the Actions column lines up whichever a row shows.
 const ACTION_WIDTH = "w-24";
@@ -71,7 +71,7 @@ export const interviewHistoryColumns = column.columns([
 
 /**
  * The row's one action: Continue picks the in-progress interview back up; View opens a completed interview's
- * feedback, or Transcript its transcript when it was made from the candidate's own questions; on an abandoned row View is still a placeholder (cuewise-be never scores those). The accessible name says
+ * feedback; on an abandoned row View is still a placeholder (cuewise-be never scores those). The accessible name says
  * which interview, since every row has one.
  */
 function RowAction({ interview }: { interview: InterviewListItem }) {
@@ -87,11 +87,10 @@ function RowAction({ interview }: { interview: InterviewListItem }) {
     );
   }
   if (interview.status === "completed") {
-    const custom = interview.mode === "custom";
     return (
       <Button asChild size="sm" variant="outline" className={ACTION_WIDTH}>
-        <Link href={interviewResultHref(interview)} aria-label={`${custom ? "View transcript of" : "View feedback for"} ${which}`}>
-          {custom ? "Transcript" : "View"}
+        <Link href={feedbackRoute(interview.id)} aria-label={`View feedback for ${which}`}>
+          View
         </Link>
       </Button>
     );

@@ -29,20 +29,19 @@ function renderHistory(items: ReturnType<typeof interviewListItem>[]) {
 
 const rowOf = (id: string) => within(screen.getAllByRole("row").find((row) => row.querySelector(`a[href*="${id}"]`))!);
 
-describe("HistoryContainer rows of custom interviews (C2 AC8, AC11)", () => {
-  it("links a completed custom row to its transcript and a generated one to its feedback (EC18)", () => {
+describe("HistoryContainer rows of custom interviews (C3 AC8, C2 AC11)", () => {
+  it("links a completed custom row to its feedback like a generated one", () => {
     renderHistory([
       interviewListItem({ id: GENERATED_ID, mode: "generated", status: "completed" }),
       interviewListItem({ id: CUSTOM_ID, mode: "custom", status: "completed" }),
     ]);
 
-    expect(rowOf(GENERATED_ID).getByRole("link", { name: /^View feedback for / }).getAttribute("href")).toBe(
-      `/interviews/${GENERATED_ID}/feedback`,
-    );
-    const transcript = rowOf(CUSTOM_ID).getByRole("link", { name: /^View transcript of / });
-    expect(transcript.getAttribute("href")).toBe(`/interviews?session=${CUSTOM_ID}`);
-    expect(transcript.textContent).toBe("Transcript");
-    expect(rowOf(CUSTOM_ID).queryByRole("link", { name: /feedback/i })).toBeNull();
+    for (const id of [GENERATED_ID, CUSTOM_ID]) {
+      expect(rowOf(id).getByRole("link", { name: /^View feedback for / }).getAttribute("href")).toBe(
+        `/interviews/${id}/feedback`,
+      );
+    }
+    expect(rowOf(CUSTOM_ID).queryByRole("link", { name: /transcript/i })).toBeNull();
   });
 
   it("marks only the custom rows with a Custom badge (AC11)", () => {

@@ -1,50 +1,29 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
 
 import { feedbackStartRoute } from "../constants";
-import { useRefreshInterview } from "../queries/interviews.queries";
 import type { InterviewSession } from "../types/interviews.types";
 
 type InterviewCompletionOptions = {
-  session: Pick<InterviewSession, "id" | "mode">;
-  /** A custom interview is over and refreshed: the screen shows its transcript and closing card. */
-  onFinished: () => void;
+  session: Pick<InterviewSession, "id">;
 };
 
 /**
- * What happens when the interview finishes on the live screen. A generated one opens its feedback. A custom one has no
- * feedback: it is refreshed so the room opens on the saved transcript, then `onFinished` runs (also when the refresh
- * fails, so the candidate lands on the closing card with what is cached instead of a dead end).
+ * What happens when the interview finishes on the live screen: the feedback start page opens, for a generated and a
+ * custom interview alike. The three finish paths (the last answer, Leave, a lost call) all end here.
  *
  * `complete` keeps one identity per interview: the live call re-runs its close effect whenever the callback changes, so
- * a new identity after the call closed would close it a second time. `onFinished` is read through a ref for that reason.
+ * a new identity after the call closed would close it a second time.
  */
-export function useInterviewCompletion({ session, onFinished }: InterviewCompletionOptions) {
+export function useInterviewCompletion({ session }: InterviewCompletionOptions) {
   const router = useRouter();
-  const { id, mode } = session;
-  const refresh = useRefreshInterview(id);
-  const [finishing, setFinishing] = useState(false);
-  const finished = useRef(onFinished);
-  useEffect(() => {
-    finished.current = onFinished;
-  });
+  const { id } = session;
 
   const complete = useCallback(async () => {
-    if (mode !== "custom") {
-      router.push(feedbackStartRoute(id));
-      return;
-    }
-    setFinishing(true);
-    try {
-      await refresh();
-    } catch {
-      // The cached transcript is shown instead; the next visit loads the saved one.
-    }
-    setFinishing(false);
-    finished.current();
-  }, [router, refresh, id, mode]);
+    router.push(feedbackStartRoute(id));
+  }, [router, id]);
 
-  return { complete, finishing };
+  return { complete };
 }

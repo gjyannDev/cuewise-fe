@@ -433,8 +433,6 @@ export const FEEDBACK_ERROR_CODES = {
   notCompleted: "INTERVIEW_NOT_COMPLETED",
   failed: "FEEDBACK_FAILED",
   unavailable: "FEEDBACK_UNAVAILABLE",
-  // The interview was made from the candidate's own questions: cuewise-be never scores those.
-  customUnavailable: "CUSTOM_FEEDBACK_UNAVAILABLE",
 } as const;
 
 export const feedbackRoute = (id: string) => `${INTERVIEWS_ROUTE}/${encodeURIComponent(id)}/feedback`;
@@ -501,10 +499,6 @@ export const FEEDBACK_MESSAGES = {
     title: "This interview isn't finished yet",
     description: "Feedback is ready once you've answered every question.",
   },
-  customUnavailable: {
-    title: "Feedback isn't available for this interview",
-    description: "Interviews made from your own questions aren't scored yet. Your answers are saved in the transcript.",
-  },
   unknown: { title: "We couldn't load your feedback", description: "Check your connection and try again." },
 } as const;
 export const FEEDBACK_RATE_LIMIT_MESSAGE = "Too many requests. Wait a moment and try again.";
@@ -561,11 +555,6 @@ export const DASHBOARD_COPY = {
     takeaway: "Focus next",
     view: "View feedback",
     lowEvidence: "There wasn't enough to score this interview.",
-    // Interviews made from the candidate's own questions are never scored (cuewise-be refuses with a 409).
-    custom: {
-      description: "Feedback isn't available for interviews made from your own questions yet.",
-      action: "View transcript",
-    },
     pending: {
       none: { description: "Your last interview hasn't been scored yet.", action: "Get feedback" },
       generating: { description: "Your feedback is being prepared.", action: "View progress" },

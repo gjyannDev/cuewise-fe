@@ -10,13 +10,6 @@ const VARIANTS = {
     title: "Interview complete",
     description: "You've answered every question. Thanks for practicing with Cuewise.",
   },
-  // Completed, but cuewise-be doesn't score a candidate's own questions: no feedback button, the transcript is the result.
-  customCompleted: {
-    icon: CircleCheckIcon,
-    title: "Interview complete",
-    description:
-      "You've answered every question. Feedback isn't available for your own questions yet; your answers are in the transcript.",
-  },
   // Ended on screen (End interview) or abandoned on the backend: no feedback yet, nothing to continue.
   ended: { icon: FlagIcon, title: "Interview ended", description: "Your answers so far are saved." },
 } as const;

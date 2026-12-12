@@ -29,21 +29,4 @@ describe("InterviewClosingCard", () => {
     render(<InterviewClosingCard variant="ended" autoFocus onStartNew={vi.fn()} />);
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Interview ended" }));
   });
-
-  it("for a custom interview offers no feedback and points to the transcript (C2 AC6, EC22)", () => {
-    const onStartNew = vi.fn();
-    render(<InterviewClosingCard variant="customCompleted" feedbackHref="/feedback/1" onStartNew={onStartNew} />);
-
-    expect(screen.getByRole("heading", { name: "Interview complete" })).toBeTruthy();
-    expect(screen.getByText(/feedback isn't available for your own questions yet/i)).toBeTruthy();
-    expect(screen.getByText(/transcript/i)).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Get feedback" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Start a new interview" }));
-    expect(onStartNew).toHaveBeenCalled();
-  });
-
-  it("moves focus to the custom card's heading when asked (EC25)", () => {
-    render(<InterviewClosingCard variant="customCompleted" autoFocus onStartNew={vi.fn()} />);
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Interview complete" }));
-  });
 });

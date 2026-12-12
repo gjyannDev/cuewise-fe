@@ -13,12 +13,11 @@ import { RecentInterviewsCard } from "@/modules/interviews/components/dashboard/
 import { DASHBOARD_COPY } from "@/modules/interviews/constants";
 import { type SectionStatus, useDashboardOverview } from "@/modules/interviews/hooks/use-dashboard-overview";
 import { useFeedbackQuery } from "@/modules/interviews/queries/interviews.queries";
-import { type FeedbackSnapshot, getFeedbackSnapshot } from "@/modules/interviews/utils/dashboard.utils";
+import { getFeedbackSnapshot } from "@/modules/interviews/utils/dashboard.utils";
 import { RESUME_ROUTE } from "@/modules/profile/constants";
 import { useProfileQuery } from "@/modules/profile/queries/profile.queries";
 
 const NUDGE = DASHBOARD_COPY.resume;
-const CUSTOM_SNAPSHOT: FeedbackSnapshot = { kind: "custom" };
 
 /**
  * The dashboard: reads the user's interviews, newest feedback and profile, and picks which sections show. Each section
@@ -28,9 +27,7 @@ export function DashboardContainer() {
   const overview = useDashboardOverview();
   const profile = useProfileQuery();
   const latest = overview.latestCompleted;
-  // A custom interview is never scored: no feedback is read (nor generated) for it.
-  const isCustom = latest?.mode === "custom";
-  const feedback = useFeedbackQuery(isCustom ? undefined : latest?.id);
+  const feedback = useFeedbackQuery(latest?.id);
 
   // Only a confirmed "no résumé": while loading or after an error, a missing nudge beats a wrong one.
   const nudge = profile.data === null && (
@@ -65,7 +62,7 @@ export function DashboardContainer() {
   // Hidden once it's known there is no completed interview; shown (loading or failed) until then.
   const showFeedback = overview.completedStatus !== "success" || overview.completedCount > 0;
   let feedbackStatus: SectionStatus = overview.completedStatus;
-  if (feedbackStatus === "success" && !isCustom) {
+  if (feedbackStatus === "success") {
     feedbackStatus = feedback.isPending ? "pending" : feedback.data === undefined ? "error" : "success";
   }
   const retryFeedback = overview.completedStatus === "error" ? overview.retryCompleted : () => void feedback.refetch();
@@ -84,9 +81,7 @@ export function DashboardContainer() {
           <FeedbackSnapshotCard
             status={feedbackStatus}
             interview={latest}
-            snapshot={
-              isCustom ? CUSTOM_SNAPSHOT : feedback.data === undefined ? undefined : getFeedbackSnapshot(feedback.data)
-            }
+            snapshot={feedback.data === undefined ? undefined : getFeedbackSnapshot(feedback.data)}
             onRetry={retryFeedback}
           />
         )}

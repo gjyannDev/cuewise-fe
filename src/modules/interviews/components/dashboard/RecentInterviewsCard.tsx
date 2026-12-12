@@ -8,6 +8,7 @@ import {
   CUSTOM_MODE_LABEL,
   DASHBOARD_COPY,
   DASHBOARD_RECENT_COUNT,
+  feedbackRoute,
   HISTORY_ROUTE,
   INTERVIEW_TYPE_LABELS,
   INTERVIEWS_ROUTE,
@@ -17,7 +18,6 @@ import {
 import type { SectionStatus } from "@/modules/interviews/hooks/use-dashboard-overview";
 import type { InterviewListItem } from "@/modules/interviews/types/interviews.types";
 import { formatInterviewDate, formatInterviewTitle } from "@/modules/interviews/utils/format.utils";
-import { interviewResultHref } from "@/modules/interviews/utils/history.utils";
 
 import { DASHBOARD_LINK_CLASS, DASHBOARD_TITLE_CLASS } from "./dashboard.styles";
 import { DashboardSectionError } from "./DashboardSectionError";
@@ -90,7 +90,7 @@ export function RecentInterviewsCard({ status, interviews, onRetry }: RecentInte
   );
 }
 
-/** Resume an interview in progress, open a completed one's feedback (or transcript, if custom); an abandoned one has nothing to do. */
+/** Resume an interview in progress, open a completed one's feedback; an abandoned one has nothing to do. */
 function RowAction({ interview }: { interview: InterviewListItem }) {
   const which = `${formatInterviewTitle(interview)} started ${formatInterviewDate(interview.created_at)}`;
 
@@ -104,11 +104,10 @@ function RowAction({ interview }: { interview: InterviewListItem }) {
     );
   }
   if (interview.status === "completed") {
-    const custom = interview.mode === "custom";
     return (
       <Button asChild size="sm" variant="outline" className={ACTION_WIDTH}>
-        <Link href={interviewResultHref(interview)} aria-label={`${custom ? "View transcript of" : "View feedback for"} ${which}`}>
-          {custom ? "Transcript" : "Feedback"}
+        <Link href={feedbackRoute(interview.id)} aria-label={`View feedback for ${which}`}>
+          Feedback
         </Link>
       </Button>
     );
