@@ -1,4 +1,4 @@
-import { FileQuestion, FileUser, History, LayoutDashboard, MessagesSquare, Users } from "lucide-react";
+import { FileQuestion, FileUser, History, LayoutDashboard, ListChecks, MessagesSquare, Users } from "lucide-react";
 
 import type { Role } from "@/modules/auth/types/auth.types";
 import type { SidebarConfig } from "@/shared/sidebar/types/sidebar.types";
@@ -23,6 +23,13 @@ const USER_SIDEBAR: SidebarConfig = {
           href: "/interviews",
           icon: MessagesSquare,
           description: "Practice with questions matched to your role and level.",
+        },
+        {
+          key: "custom-interviewer",
+          title: "Custom Interviewer",
+          href: "/custom-interviewer",
+          icon: ListChecks,
+          description: "Practise the questions you were given.",
         },
         { key: "history", title: "History", href: "/history", icon: History, description: "Your past interviews." },
         {

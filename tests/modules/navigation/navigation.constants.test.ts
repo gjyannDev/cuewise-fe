@@ -17,11 +17,12 @@ describe("SIDEBAR_BY_ROLE", () => {
     }
   });
 
-  it("lists the user items in order (AC1)", () => {
+  it("lists the user items in order, with Custom Interviewer after AI Mock Interview (AC1, C2 AC5)", () => {
     expect(navOf("user")).toEqual([
       [
         ["Dashboard", "/"],
         ["AI Mock Interview", "/interviews"],
+        ["Custom Interviewer", "/custom-interviewer"],
         ["History", "/history"],
         ["Résumé", "/resume"],
       ],
