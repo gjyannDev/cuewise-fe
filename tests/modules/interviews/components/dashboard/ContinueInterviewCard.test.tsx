@@ -25,3 +25,17 @@ describe("ContinueInterviewCard length (T1 AC6)", () => {
     expect(screen.getByText("Behavioral · 5 questions")).toBeTruthy();
   });
 });
+
+describe("ContinueInterviewCard mode (C2 AC11)", () => {
+  it("marks a custom interview with a Custom badge", () => {
+    renderCard({ mode: "custom" });
+
+    expect(screen.getByText("Custom")).toBeTruthy();
+  });
+
+  it("shows no badge for a generated interview", () => {
+    renderCard({ mode: "generated" });
+
+    expect(screen.queryByText("Custom")).toBeNull();
+  });
+});

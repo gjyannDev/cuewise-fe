@@ -8,6 +8,7 @@ import {
   feedbackRoute,
   feedbackStartRoute,
   FEEDBACK_SECTIONS,
+  interviewSessionRoute,
   SCORE_MAX,
 } from "@/modules/interviews/constants";
 import type { SectionStatus } from "@/modules/interviews/hooks/use-dashboard-overview";
@@ -40,7 +41,7 @@ const COPY = DASHBOARD_COPY.feedback;
  */
 export function FeedbackSnapshotCard({ status, interview, snapshot, onRetry }: FeedbackSnapshotCardProps) {
   const ready = status === "success" && interview && snapshot;
-  const hasResult = ready && snapshot.kind !== "pending";
+  const hasResult = ready && snapshot.kind !== "pending" && snapshot.kind !== "custom";
 
   let body;
   if (status === "error") {
@@ -53,6 +54,17 @@ export function FeedbackSnapshotCard({ status, interview, snapshot, onRetry }: F
         <Skeleton className="h-8 w-16" />
         <Skeleton className="mt-3 h-4 w-full" />
       </div>
+    );
+  } else if (snapshot.kind === "custom") {
+    body = (
+      <>
+        <p className="text-sm text-muted-foreground">{COPY.custom.description}</p>
+        <div>
+          <Button asChild variant="outline">
+            <Link href={interviewSessionRoute(interview.id)}>{COPY.custom.action}</Link>
+          </Button>
+        </div>
+      </>
     );
   } else if (snapshot.kind === "pending") {
     const pending = COPY.pending[snapshot.reason];

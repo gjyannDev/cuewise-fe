@@ -20,6 +20,7 @@ vi.mock("@/modules/profile/queries/profile.queries", () => ({ useProfileQuery: v
 const IN_PROGRESS_ID = "11111111-1111-4111-8111-111111111111";
 const COMPLETED_ID = "22222222-2222-4222-8222-222222222222";
 const ABANDONED_ID = "33333333-3333-4333-8333-333333333333";
+const CUSTOM_ID = "44444444-4444-4444-8444-444444444444";
 
 const inProgress = interviewListItem({ id: IN_PROGRESS_ID, answered_count: 2, question_count: 5 });
 const completed = interviewListItem({ id: COMPLETED_ID, status: "completed", answered_count: 5 });
@@ -142,6 +143,20 @@ describe("DashboardContainer", () => {
     });
   });
 
+  describe("recent interviews, custom (C2 AC8)", () => {
+    it("opens the transcript of a completed custom interview, not its feedback (EC18)", () => {
+      const custom = interviewListItem({ id: CUSTOM_ID, mode: "custom", status: "completed" });
+      arrange({ view: overview({ recent: [custom, completed], latestCompleted: completed }) });
+      const card = screen.getByRole("heading", { name: "Recent interviews" }).closest("[data-slot=card]");
+      const list = within(card as HTMLElement);
+
+      expect(list.getByRole("link", { name: /^View transcript of / }).getAttribute("href")).toBe(
+        `/interviews?session=${CUSTOM_ID}`,
+      );
+      expect(list.getAllByRole("link", { name: /^View feedback for / })).toHaveLength(1);
+    });
+  });
+
   describe("résumé nudge", () => {
     it("asks for a résumé when there is none (AC5)", () => {
       arrange({ storedProfile: null });
@@ -198,6 +213,29 @@ describe("DashboardContainer", () => {
 
       expect(vi.mocked(useFeedbackQuery)).toHaveBeenCalledWith(COMPLETED_ID);
       expect(new Set(vi.mocked(useFeedbackQuery).mock.calls.map(([id]) => id))).toEqual(new Set([COMPLETED_ID]));
+      expect(vi.mocked(useGenerateFeedbackMutation)).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("latest feedback, custom (C2 AC9)", () => {
+    const custom = interviewListItem({ id: CUSTOM_ID, mode: "custom", status: "completed" });
+    // A query with no id is idle, so it reports "pending" forever: the card must not wait on it.
+    const arrangeCustom = () => arrange({ view: overview({ latestCompleted: custom }), feedbackPending: true });
+
+    it("shows a note and a transcript link, and never asks for feedback (EC23)", () => {
+      arrangeCustom();
+
+      expect(screen.getByText(/feedback isn't available for interviews made from your own questions yet/i)).toBeTruthy();
+      expect(href("View transcript")).toBe(`/interviews?session=${CUSTOM_ID}`);
+      const card = screen.getByRole("heading", { name: "Latest feedback" }).closest("[data-slot=card]");
+      expect(within(card as HTMLElement).queryByRole("link", { name: /feedback/i })).toBeNull();
+      expect(screen.queryByText("Loading your feedback…")).toBeNull();
+    });
+
+    it("makes no feedback request for it and never generates (EC24)", () => {
+      arrangeCustom();
+
+      expect(vi.mocked(useFeedbackQuery)).toHaveBeenCalledWith(undefined);
       expect(vi.mocked(useGenerateFeedbackMutation)).not.toHaveBeenCalled();
     });
   });

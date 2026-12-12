@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Progress } from "@/components/ui/progress";
 
-import { INTERVIEW_TYPE_LABELS } from "@/modules/interviews/constants";
+import { CUSTOM_MODE_LABEL, INTERVIEW_TYPE_LABELS } from "@/modules/interviews/constants";
 import type { InterviewSession } from "@/modules/interviews/types/interviews.types";
 import {
   formatInterviewLength,
@@ -71,6 +71,7 @@ export function InterviewTitleBar({ session, mainNumber, onEnd }: InterviewTitle
       </DropdownMenu>
 
       <div className="flex shrink-0 items-center gap-3">
+        {session.mode === "custom" && <Badge variant="outline">{CUSTOM_MODE_LABEL}</Badge>}
         {/* The session says so, not the current profile: a deleted résumé doesn't change what this interview was. */}
         {session.use_profile && <Badge variant="outline">Résumé-aware</Badge>}
         {/* A thin bar, like a call app's: assistive technology reads "Question N of M" (AC11). shadcn's Progress keeps

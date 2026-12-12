@@ -1,6 +1,12 @@
 import type { PaginationState, SortingState } from "@tanstack/react-table";
 
-import { HISTORY_DEFAULT_PARAMS, HISTORY_PAGE_SIZES, HISTORY_ROUTE } from "../constants";
+import {
+  feedbackRoute,
+  HISTORY_DEFAULT_PARAMS,
+  HISTORY_PAGE_SIZES,
+  HISTORY_ROUTE,
+  interviewSessionRoute,
+} from "../constants";
 import {
   historyOrderParamSchema,
   historyPageParamSchema,
@@ -8,7 +14,7 @@ import {
   historySortParamSchema,
   historyStatusParamSchema,
 } from "../schemas/interviews.schema";
-import type { HistoryParams, InterviewListParams } from "../types/interviews.types";
+import type { HistoryParams, InterviewListItem, InterviewListParams } from "../types/interviews.types";
 
 type RawParam = string | string[] | undefined;
 type RawHistoryParams = Partial<Record<"page" | "size" | "sort" | "order" | "status", RawParam>>;
@@ -100,3 +106,7 @@ export function applySortingChange(params: HistoryParams, sorting: SortingState)
   }
   return { ...params, page: 1, sort: sort.data, order: first.desc ? "desc" : "asc" };
 }
+
+/** Where a completed interview's result is: the feedback for a generated one, the transcript for a custom one (no feedback). */
+export const interviewResultHref = ({ id, mode }: Pick<InterviewListItem, "id" | "mode">) =>
+  mode === "custom" ? interviewSessionRoute(id) : feedbackRoute(id);

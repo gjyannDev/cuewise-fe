@@ -17,6 +17,7 @@ const session: InterviewSession = {
   duration_minutes: null,
   job_description: null,
   use_profile: false,
+  mode: "generated",
   status: "in_progress",
   created_at: "2026-11-16T09:00:00Z",
 };
@@ -41,5 +42,19 @@ describe("InterviewTitleBar length (T1 AC6)", () => {
     renderBar({ question_count: 5, duration_minutes: null });
 
     expect(screen.getByText("Behavioral · 5 questions")).toBeTruthy();
+  });
+});
+
+describe("InterviewTitleBar mode (C2 AC11)", () => {
+  it("marks a custom interview with a Custom badge", () => {
+    render(<InterviewTitleBar session={{ ...session, mode: "custom" }} mainNumber={1} />);
+
+    expect(screen.getByText("Custom")).toBeTruthy();
+  });
+
+  it("shows no badge for a generated interview", () => {
+    render(<InterviewTitleBar session={session} mainNumber={1} />);
+
+    expect(screen.queryByText("Custom")).toBeNull();
   });
 });

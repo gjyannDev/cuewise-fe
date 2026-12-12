@@ -7,7 +7,7 @@ import type { DataTableFeatures } from "@/shared/ui/data-table-features";
 import { DataTableColumnHeader } from "@/shared/ui/DataTableColumnHeader";
 
 import {
-  feedbackRoute,
+  CUSTOM_MODE_LABEL,
   INTERVIEW_TYPE_LABELS,
   INTERVIEWS_ROUTE,
   LEVEL_LABELS,
@@ -17,6 +17,7 @@ import {
 } from "@/modules/interviews/constants";
 import type { InterviewListItem } from "@/modules/interviews/types/interviews.types";
 import { formatInterviewDate, formatProgress } from "@/modules/interviews/utils/format.utils";
+import { interviewResultHref } from "@/modules/interviews/utils/history.utils";
 
 // Both actions share one width, so the Actions column lines up whichever a row shows.
 const ACTION_WIDTH = "w-24";
@@ -31,7 +32,12 @@ const column = createColumnHelper<DataTableFeatures, InterviewListItem>();
 export const interviewHistoryColumns = column.columns([
   column.accessor("role", {
     header: ({ column }) => <DataTableColumnHeader column={column} title="Role" />,
-    cell: (info) => ROLE_LABELS[info.getValue()],
+    cell: ({ row }) => (
+      <span className="flex flex-wrap items-center gap-2">
+        {ROLE_LABELS[row.original.role]}
+        {row.original.mode === "custom" && <Badge variant="outline">{CUSTOM_MODE_LABEL}</Badge>}
+      </span>
+    ),
   }),
   column.accessor("level", {
     header: ({ column }) => <DataTableColumnHeader column={column} title="Level" />,
@@ -65,7 +71,7 @@ export const interviewHistoryColumns = column.columns([
 
 /**
  * The row's one action: Continue picks the in-progress interview back up; View opens a completed interview's
- * feedback; on an abandoned row View is still a placeholder (cuewise-be never scores those). The accessible name says
+ * feedback, or Transcript its transcript when it was made from the candidate's own questions; on an abandoned row View is still a placeholder (cuewise-be never scores those). The accessible name says
  * which interview, since every row has one.
  */
 function RowAction({ interview }: { interview: InterviewListItem }) {
@@ -81,10 +87,11 @@ function RowAction({ interview }: { interview: InterviewListItem }) {
     );
   }
   if (interview.status === "completed") {
+    const custom = interview.mode === "custom";
     return (
       <Button asChild size="sm" variant="outline" className={ACTION_WIDTH}>
-        <Link href={feedbackRoute(interview.id)} aria-label={`View feedback for ${which}`}>
-          View
+        <Link href={interviewResultHref(interview)} aria-label={`${custom ? "View transcript of" : "View feedback for"} ${which}`}>
+          {custom ? "Transcript" : "View"}
         </Link>
       </Button>
     );
