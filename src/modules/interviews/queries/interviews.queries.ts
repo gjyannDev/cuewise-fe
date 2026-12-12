@@ -11,6 +11,7 @@ import type {
   Interview,
   InterviewListParams,
   JobTextRequest,
+  StartCustomInterviewRequest,
   StartInterviewRequest,
   Transcript,
 } from "../types/interviews.types";
@@ -20,18 +21,35 @@ import { AnswerStreamError } from "../utils/stream.utils";
 import { interviewKeys } from "./interviews.keys";
 
 export function useStartInterviewMutation() {
-  const queryClient = useQueryClient();
+  const onSuccess = useOnInterviewStarted();
 
   return useMutation({
     mutationKey: interviewKeys.start(),
     mutationFn: (params: StartInterviewRequest) => interviewsService.start(params),
-    // The response is the full interview, so the session view renders from the cache without a GET.
-    onSuccess: (interview) => {
-      queryClient.setQueryData(interviewKeys.detail(interview.session.id), interview);
-      // Starting abandons the previous in-progress interview and adds a row: the history is out of date.
-      void queryClient.invalidateQueries({ queryKey: interviewKeys.lists() });
-    },
+    onSuccess,
   });
+}
+
+/** The Custom Interviewer's start: the candidate's own questions. Same cache updates as a generated start. */
+export function useStartCustomInterviewMutation() {
+  const onSuccess = useOnInterviewStarted();
+
+  return useMutation({
+    mutationKey: interviewKeys.startCustom(),
+    mutationFn: (params: StartCustomInterviewRequest) => interviewsService.startCustom(params),
+    onSuccess,
+  });
+}
+
+function useOnInterviewStarted() {
+  const queryClient = useQueryClient();
+
+  // The response is the full interview, so the session view renders from the cache without a GET.
+  return (interview: Interview) => {
+    queryClient.setQueryData(interviewKeys.detail(interview.session.id), interview);
+    // Starting abandons the previous in-progress interview and adds a row: the history is out of date.
+    void queryClient.invalidateQueries({ queryKey: interviewKeys.lists() });
+  };
 }
 
 /**

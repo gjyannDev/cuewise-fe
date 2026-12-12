@@ -100,6 +100,7 @@ const session: Interview["session"] = {
   duration_minutes: null,
   job_description: null,
   use_profile: false,
+  mode: "generated",
   status: "in_progress",
   created_at: "2026-10-28T09:00:00Z",
 };

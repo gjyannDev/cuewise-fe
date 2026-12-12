@@ -5,6 +5,7 @@ import { ApiResponseError, NoResponseError } from "@/lib/config/api.helper";
 import { redirectIfSessionEnded } from "@/lib/config/session-redirect";
 import { FEEDBACK_TIMEOUT_MS, START_TIMEOUT_MS } from "@/modules/interviews/constants";
 import { interviewsService } from "@/modules/interviews/services/interviews.services";
+import type { StartCustomInterviewRequest } from "@/modules/interviews/types/interviews.types";
 import { AnswerStreamError } from "@/modules/interviews/utils/stream.utils";
 import { axiosErrorWith, errorBody } from "@tests/helpers/axios";
 import { feedback, interviewListItem } from "@tests/helpers/interviews";
@@ -28,6 +29,7 @@ const interview = {
     duration_minutes: null,
     job_description: null,
     use_profile: false,
+    mode: "generated",
     status: "in_progress",
     created_at: "2026-10-28T09:00:00Z",
   },
@@ -59,6 +61,20 @@ describe("interviewsService", () => {
 
     await expect(interviewsService.start(body)).resolves.toEqual(interview);
     expect(post).toHaveBeenCalledWith("/interviews", body, { timeout: START_TIMEOUT_MS });
+  });
+
+  it("startCustom posts the body to /interviews/custom with the default timeout and returns the parsed interview (C2 FR5)", async () => {
+    const custom = { ...interview, session: { ...interview.session, mode: "custom", question_count: 3 } };
+    post.mockResolvedValue(custom);
+    const body: StartCustomInterviewRequest = {
+      role: "backend",
+      level: "junior",
+      interview_type: "behavioral",
+      questions: ["One?", "Two?", "Three?"],
+    };
+
+    await expect(interviewsService.startCustom(body)).resolves.toEqual(custom);
+    expect(post).toHaveBeenCalledWith("/interviews/custom", body);
   });
 
   it("get requests the interview by id", async () => {

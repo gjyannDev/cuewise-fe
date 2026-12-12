@@ -21,6 +21,7 @@ import type {
   InterviewListParams,
   JobImport,
   JobTextRequest,
+  StartCustomInterviewRequest,
   StartInterviewRequest,
   Transcript,
 } from "../types/interviews.types";
@@ -42,6 +43,12 @@ class InterviewsService {
 
   async start(params: StartInterviewRequest): Promise<Interview> {
     const data = await apiClient.post<unknown>(this.basePath, params, { timeout: START_TIMEOUT_MS });
+    return interviewSchema.parse(data);
+  }
+
+  /** An interview from the candidate's own questions. No model runs at start, so the default timeout is enough. */
+  async startCustom(params: StartCustomInterviewRequest): Promise<Interview> {
+    const data = await apiClient.post<unknown>(`${this.basePath}/custom`, params);
     return interviewSchema.parse(data);
   }
 

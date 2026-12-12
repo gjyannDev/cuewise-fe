@@ -12,6 +12,7 @@ import type {
   answerStreamEventSchemas,
   answerRequestSchema,
   answerResponseSchema,
+  customInterviewFormSchema,
   feedbackQuestionSchema,
   feedbackSchema,
   interviewListItemSchema,
@@ -37,6 +38,13 @@ export type InterviewType = z.infer<typeof interviewTypeSchema>;
 export type StartInterviewFormValues = z.input<typeof startInterviewFormSchema>;
 /** The POST /interviews body, produced by the setup form's schema. */
 export type StartInterviewRequest = z.output<typeof startInterviewFormSchema>;
+
+/** What the Custom Interviewer form edits (the pasted text is one string). */
+export type CustomInterviewFormValues = z.input<typeof customInterviewFormSchema>;
+/** The POST /interviews/custom body, produced by the form's schema (the questions are the cleaned lines). */
+export type StartCustomInterviewRequest = z.output<typeof customInterviewFormSchema>;
+/** Field errors the Custom Interviewer form should show after a failed start. */
+export type CustomInterviewFieldErrors = Partial<Record<keyof CustomInterviewFormValues, string>>;
 
 /** The job description import routes' reply (link or pasted page). */
 export type JobImport = z.infer<typeof jobImportResponseSchema>;
@@ -394,6 +402,7 @@ export type FeedbackErrorResult = {
     | "notFound"
     | "failed"
     | "unavailable"
+    | "customUnavailable"
     | "rateLimited"
     | "unknown";
 };
@@ -408,6 +417,7 @@ export type FeedbackView =
   | { kind: "insufficient"; message: string | null }
   | { kind: "failed" }
   | { kind: "unavailable" }
+  | { kind: "customUnavailable" }
   | { kind: "notCompleted" }
   | { kind: "notFound" }
   | { kind: "unknown" };

@@ -4,6 +4,7 @@ import { DEFAULT_START_VALUES, ROLE_LABELS, ROLE_OPTIONS, ROLES } from "@/module
 import {
   answerRequestSchema,
   answerResponseSchema,
+  customInterviewFormSchema,
   feedbackSchema,
   historyOrderParamSchema,
   historySizeParamSchema,
@@ -151,6 +152,76 @@ describe("startInterviewFormSchema", () => {
   });
 });
 
+describe("customInterviewFormSchema (C2 FR2 to FR5)", () => {
+  const valid = {
+    role: "backend",
+    level: "junior",
+    interview_type: "behavioral",
+    questions: "1. Tell me about yourself\n- Why this role?\n\nHow do you handle conflict?",
+  };
+  const withQuestions = (questions: string) => customInterviewFormSchema.safeParse({ ...valid, questions });
+  const lines = (count: number, text = "Question") => Array.from({ length: count }, () => text).join("\n");
+
+  it("outputs exactly role, level, interview_type and the cleaned questions (AC2)", () => {
+    expect(customInterviewFormSchema.parse({ ...valid, job_description: "ignored", use_profile: true })).toEqual({
+      role: "backend",
+      level: "junior",
+      interview_type: "behavioral",
+      questions: ["Tell me about yourself", "Why this role?", "How do you handle conflict?"],
+    });
+  });
+
+  it.each(["", "   \n\n ", "1.\n-\n•"])("asks for at least one question when %j is pasted (EC1)", (questions) => {
+    const result = withQuestions(questions);
+
+    expect(issuesFor(result)).toEqual(["questions"]);
+    expect(result.error?.issues[0].message).toBe("Add at least one question.");
+  });
+
+  it("accepts 10 questions and refuses 11 (EC2)", () => {
+    expect(withQuestions(lines(10)).success).toBe(true);
+    const result = withQuestions(lines(11));
+
+    expect(issuesFor(result)).toEqual(["questions"]);
+    expect(result.error?.issues[0].message).toBe("Add at most 10 questions.");
+  });
+
+  it("accepts a 500 character line and names the position of a 501 character one (EC3)", () => {
+    expect(withQuestions(`Short\n${"a".repeat(500)}`).success).toBe(true);
+    const result = withQuestions(`Short\nShort\n${"a".repeat(501)}`);
+
+    expect(result.error?.issues[0].message).toBe("Question 3 is over 500 characters.");
+  });
+
+  it("counts characters like the backend, so an emoji is one (EC3)", () => {
+    expect(withQuestions("😀".repeat(500)).success).toBe(true);
+    expect(withQuestions("😀".repeat(501)).success).toBe(false);
+  });
+
+  it("refuses a NUL character and names the position (EC4)", () => {
+    const result = withQuestions("Fine\nBad \u0000 one");
+
+    expect(result.error?.issues[0].message).toBe("Question 2 has a character that can't be used.");
+  });
+
+  it("never puts a question's text in an error message (privacy)", () => {
+    const secret = "my secret question ".repeat(40);
+    const messages = withQuestions(secret).error?.issues.map((issue) => issue.message) ?? [];
+
+    expect(messages.join(" ")).not.toContain("secret");
+  });
+
+  it.each(["mixed", undefined, "other"])("refuses the style %j (EC12)", (interview_type) => {
+    expect(issuesFor(customInterviewFormSchema.safeParse({ ...valid, interview_type }))).toEqual(["interview_type"]);
+  });
+
+  it.each(["role", "level"])("refuses a missing %s (EC12)", (field) => {
+    const body = Object.fromEntries(Object.entries(valid).filter(([key]) => key !== field));
+
+    expect(issuesFor(customInterviewFormSchema.safeParse(body))).toEqual([field]);
+  });
+});
+
 describe("interviewSchema", () => {
   const response = {
     session: {
@@ -162,6 +233,7 @@ describe("interviewSchema", () => {
       duration_minutes: null,
       job_description: null,
       use_profile: false,
+      mode: "generated",
       status: "in_progress",
       created_at: "2026-10-28T09:00:00Z",
     },
@@ -177,6 +249,21 @@ describe("interviewSchema", () => {
 
   it("parses a POST /interviews response", () => {
     expect(interviewSchema.parse(response)).toEqual(response);
+  });
+
+  it("reads the mode of a custom interview (C2 FR8)", () => {
+    const custom = { ...response, session: { ...response.session, mode: "custom" } };
+
+    expect(interviewSchema.parse(custom).session.mode).toBe("custom");
+  });
+
+  it("refuses a session without mode or with an unknown one (C2 FR8, EC27)", () => {
+    const session = Object.fromEntries(Object.entries(response.session).filter(([key]) => key !== "mode"));
+
+    expect(issuesFor(interviewSchema.safeParse({ ...response, session }))).toEqual(["session.mode"]);
+    expect(
+      issuesFor(interviewSchema.safeParse({ ...response, session: { ...response.session, mode: "mixed" } })),
+    ).toEqual(["session.mode"]);
   });
 
   it("keeps the minutes of a time-based interview (T1 FR6)", () => {
@@ -281,10 +368,11 @@ describe("answerResponseSchema", () => {
     duration_minutes: null,
     job_description: null,
     use_profile: false,
+    mode: "generated",
     status: "in_progress",
     created_at: "2026-10-28T09:00:00Z",
   };
-  const reaction = { id: "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5b", text: "Thanks, that gives me a clear picture." };
+  const reaction ={ id: "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5b", text: "Thanks, that gives me a clear picture." };
 
   it("parses a mid-interview answer with the next question", () => {
     const response = {
@@ -445,6 +533,15 @@ describe("interviewListSchema", () => {
     const body = Object.fromEntries(Object.entries(page).filter(([key]) => key !== field));
 
     expect(issuesFor(interviewListSchema.safeParse(body))).toEqual([field]);
+  });
+
+  it("reads the mode of each row and refuses a row without it (C2 FR8, EC27)", () => {
+    const row = Object.fromEntries(Object.entries(interviewListItem()).filter(([key]) => key !== "mode"));
+
+    expect(interviewListSchema.parse({ ...page, items: [interviewListItem({ mode: "custom" })] }).items[0].mode).toBe(
+      "custom",
+    );
+    expect(issuesFor(interviewListSchema.safeParse({ ...page, items: [row] }))).toEqual(["items.0.mode"]);
   });
 
   it("rejects a row without answered_count", () => {

@@ -3,6 +3,7 @@ import type { InterviewListParams } from "../types/interviews.types";
 export const interviewKeys = {
   all: ["interviews"] as const,
   start: () => [...interviewKeys.all, "start"] as const,
+  startCustom: () => [...interviewKeys.all, "start", "custom"] as const,
   // Job description import (setup form): mutations only, nothing is cached or stored.
   importJobUrl: () => [...interviewKeys.all, "import", "url"] as const,
   importJobText: () => [...interviewKeys.all, "import", "text"] as const,

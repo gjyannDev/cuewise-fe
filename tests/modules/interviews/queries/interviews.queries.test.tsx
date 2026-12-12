@@ -4,13 +4,15 @@ import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { interviewKeys } from "@/modules/interviews/queries/interviews.keys";
 import {
   useInterviewMessagesQuery,
   useInterviewQuery,
   useRefreshInterview,
+  useStartCustomInterviewMutation,
 } from "@/modules/interviews/queries/interviews.queries";
 import { interviewsService } from "@/modules/interviews/services/interviews.services";
-import type { Interview, Transcript } from "@/modules/interviews/types/interviews.types";
+import type { Interview, StartCustomInterviewRequest, Transcript } from "@/modules/interviews/types/interviews.types";
 import { Q1, Q2, SESSION_ID, transcriptItem } from "@tests/helpers/interviews";
 
 afterEach(() => vi.restoreAllMocks());
@@ -64,5 +66,29 @@ describe("useRefreshInterview (U8c3)", () => {
     await waitFor(() => expect(hook.result.current.detail.data).toBeDefined());
 
     await expect(hook.result.current.refresh()).rejects.toThrow();
+  });
+});
+
+describe("useStartCustomInterviewMutation (C2 FR5, FR6)", () => {
+  const request: StartCustomInterviewRequest = {
+    role: "backend",
+    level: "junior",
+    interview_type: "behavioral",
+    questions: ["One?", "Two?"],
+  };
+
+  it("posts the request, seeds the interview in the cache and refreshes the cached lists", async () => {
+    const created = interview("in_progress");
+    const start = vi.spyOn(interviewsService, "startCustom").mockResolvedValue(created);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useStartCustomInterviewMutation(), { wrapper });
+
+    await result.current.mutateAsync(request);
+
+    expect(start).toHaveBeenCalledWith(request);
+    expect(client.getQueryData(interviewKeys.detail(SESSION_ID))).toBe(created);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: interviewKeys.lists() });
   });
 });

@@ -11,6 +11,9 @@ export const QUESTION_CATEGORIES = ["technical", "behavioral"] as const;
 /** A main question counts toward `question_count`; a follow-up digs into the answer to its main question. */
 export const QUESTION_KINDS = ["main", "follow_up"] as const;
 export const SESSION_STATUSES = ["in_progress", "abandoned", "completed"] as const;
+/** How an interview was made: from generated questions, or from the candidate's own (cuewise-be `InterviewMode`; keep in step). */
+export const INTERVIEW_MODES = ["generated", "custom"] as const;
+export const CUSTOM_MODE_LABEL = "Custom";
 /** Who said a transcript line, and what it is (GET /interviews/{id}/messages). */
 export const TRANSCRIPT_ROLES = ["interviewer", "candidate"] as const;
 export const TRANSCRIPT_KINDS = ["question", "answer", "reaction"] as const;
@@ -305,6 +308,29 @@ export const DEFAULT_START_VALUES = {
   use_profile: false,
 } as const;
 
+// --- Custom Interviewer (/custom-interviewer): the candidate's own questions, cuewise-be POST /interviews/custom (C2) ---
+
+export const CUSTOM_INTERVIEWER_ROUTE = "/custom-interviewer";
+/** cuewise-be limits (keep in step): `MAX_QUESTION_COUNT` and `CUSTOM_QUESTION_MAX_LENGTH` in interviews_constants.py. */
+export const CUSTOM_QUESTIONS_MAX = 10;
+export const CUSTOM_QUESTION_MAX_LENGTH = 500;
+
+export const CUSTOM_INTERVIEW_COPY = {
+  questionsLabel: "Your questions",
+  questionsDescription: "One question per line. Numbers and bullets at the start of a line are removed.",
+  questionsPlaceholder: "Tell me about yourself\nWhy do you want this role?\nDescribe a project you are proud of",
+  start: "Start custom interview",
+  starting: "Starting…",
+  /** A 422 on `questions`: cuewise-be's text names a rule or an index, so the form shows one line of its own. */
+  rejected: "We couldn't use these questions. Check them and try again.",
+  errors: {
+    none: "Add at least one question.",
+    tooMany: `Add at most ${CUSTOM_QUESTIONS_MAX} questions.`,
+    tooLong: (position: number) => `Question ${position} is over ${CUSTOM_QUESTION_MAX_LENGTH} characters.`,
+    badCharacter: (position: number) => `Question ${position} has a character that can't be used.`,
+  },
+} as const;
+
 // --- History (/history): the user's past interviews, from GET /interviews ---
 
 /** Rows-per-page choices for the history (cuewise-be allows up to 100); the first is the default. */
@@ -407,9 +433,13 @@ export const FEEDBACK_ERROR_CODES = {
   notCompleted: "INTERVIEW_NOT_COMPLETED",
   failed: "FEEDBACK_FAILED",
   unavailable: "FEEDBACK_UNAVAILABLE",
+  // The interview was made from the candidate's own questions: cuewise-be never scores those.
+  customUnavailable: "CUSTOM_FEEDBACK_UNAVAILABLE",
 } as const;
 
 export const feedbackRoute = (id: string) => `${INTERVIEWS_ROUTE}/${encodeURIComponent(id)}/feedback`;
+/** The interview's own screen: the lobby and rooms while it runs, the read-only room with its transcript once over. */
+export const interviewSessionRoute = (id: string) => `${INTERVIEWS_ROUTE}?session=${encodeURIComponent(id)}`;
 /** `?start=1`: the closing card's one-shot request to generate on arrival. The page removes it once read. */
 export const FEEDBACK_START_PARAM = "start";
 export const FEEDBACK_START_VALUE = "1";
@@ -471,6 +501,10 @@ export const FEEDBACK_MESSAGES = {
     title: "This interview isn't finished yet",
     description: "Feedback is ready once you've answered every question.",
   },
+  customUnavailable: {
+    title: "Feedback isn't available for this interview",
+    description: "Interviews made from your own questions aren't scored yet. Your answers are saved in the transcript.",
+  },
   unknown: { title: "We couldn't load your feedback", description: "Check your connection and try again." },
 } as const;
 export const FEEDBACK_RATE_LIMIT_MESSAGE = "Too many requests. Wait a moment and try again.";
@@ -527,6 +561,11 @@ export const DASHBOARD_COPY = {
     takeaway: "Focus next",
     view: "View feedback",
     lowEvidence: "There wasn't enough to score this interview.",
+    // Interviews made from the candidate's own questions are never scored (cuewise-be refuses with a 409).
+    custom: {
+      description: "Feedback isn't available for interviews made from your own questions yet.",
+      action: "View transcript",
+    },
     pending: {
       none: { description: "Your last interview hasn't been scored yet.", action: "Get feedback" },
       generating: { description: "Your feedback is being prepared.", action: "View progress" },

@@ -7,6 +7,7 @@ import {
   FEEDBACK_STATUSES,
   HISTORY_PAGE_SIZES,
   HISTORY_SORT_COLUMNS,
+  INTERVIEW_MODES,
   INTERVIEW_TYPES,
   JOB_DESCRIPTION_MAX_LENGTH,
   JOB_PASTE_FORMATS,
@@ -23,6 +24,7 @@ import {
   TRANSCRIPT_ROLES,
   TURN_PHASES,
 } from "../constants";
+import { cleanQuestionLines, getQuestionsError } from "../utils/custom.utils";
 
 export const roleSchema = z.enum(ROLES, { error: "Choose a role" });
 export const levelSchema = z.enum(LEVELS, { error: "Choose a level" });
@@ -53,6 +55,26 @@ export const startInterviewFormSchema = z.object({
     .optional(),
   // A real boolean only: cuewise-be's field is strict, so "true" or 1 would be a 422 there too.
   use_profile: z.boolean({ error: "Choose whether to use your résumé" }),
+});
+
+/**
+ * The Custom Interviewer form (C2). It edits the pasted text; its output is exactly the POST /interviews/custom body
+ * (cuewise-be forbids extra keys): the three choices and the cleaned lines. `mixed` isn't offered: one category
+ * covers the whole list. List errors sit on `questions` and name a count or a position, never the pasted text.
+ */
+export const customInterviewFormSchema = z.object({
+  role: roleSchema,
+  level: levelSchema,
+  interview_type: z.enum(QUESTION_CATEGORIES, { error: "Choose an interview style" }),
+  questions: z.string().transform((text, ctx) => {
+    const lines = cleanQuestionLines(text);
+    const message = getQuestionsError(lines);
+    if (message) {
+      ctx.issues.push({ code: "custom", message, input: lines.length });
+      return z.NEVER;
+    }
+    return lines;
+  }),
 });
 
 const jobUrlFormatMessage = "Enter a link starting with http:// or https://";
@@ -104,6 +126,7 @@ const sessionSchema = z.object({
   job_description: z.string().nullable(),
   // Whether main questions may draw on the candidate's résumé profile (Slice 8d). Never the profile itself.
   use_profile: z.boolean(),
+  mode: z.enum(INTERVIEW_MODES),
   status: z.enum(SESSION_STATUSES),
   created_at: z.string(),
 });
@@ -271,6 +294,7 @@ export const interviewListItemSchema = z.object({
   role: roleSchema,
   level: levelSchema,
   interview_type: interviewTypeSchema,
+  mode: z.enum(INTERVIEW_MODES),
   status: z.enum(SESSION_STATUSES),
   question_count: z.number().int(),
   duration_minutes: z.number().int().nullable(),
