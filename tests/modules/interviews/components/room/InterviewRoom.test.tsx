@@ -20,6 +20,7 @@ const session = {
   duration_minutes: null,
   status: "in_progress",
   use_profile: false,
+  mode: "generated",
   created_at: "2026-11-16T09:00:00Z",
 } as unknown as InterviewSession;
 

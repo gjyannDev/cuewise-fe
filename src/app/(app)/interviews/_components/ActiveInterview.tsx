@@ -2,7 +2,6 @@
 
 import { MessageSquareWarningIcon, RotateCcwIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -14,6 +13,7 @@ import { InterviewClosingCard } from "@/modules/interviews/components/room/Inter
 import { InterviewLobby } from "@/modules/interviews/components/room/InterviewLobby";
 import { InterviewRoom } from "@/modules/interviews/components/room/InterviewRoom";
 import { RoomControls } from "@/modules/interviews/components/room/RoomControls";
+import { SessionSkeleton } from "@/modules/interviews/components/room/SessionSkeleton";
 import {
   feedbackStartRoute,
   INTERVIEWS_ROUTE,
@@ -27,6 +27,7 @@ import {
   TRANSCRIPT_ERROR_MESSAGE,
 } from "@/modules/interviews/constants";
 import { useInterviewAnswer } from "@/modules/interviews/hooks/use-interview-answer";
+import { useInterviewCompletion } from "@/modules/interviews/hooks/use-interview-completion";
 import { useInterviewTurn } from "@/modules/interviews/hooks/use-interview-turn";
 import { useInterviewVoice } from "@/modules/interviews/hooks/use-interview-voice";
 import { useRoomClock } from "@/modules/interviews/hooks/use-room-clock";
@@ -71,7 +72,15 @@ export function ActiveInterview(props: ActiveInterviewProps) {
   const [finishedWhenOpened] = useState(
     () => props.isEnded || getInterviewStep(props.interview).kind !== "question",
   );
-  return finishedWhenOpened ? <FinishedInterview {...props} /> : <LiveInterview {...props} />;
+  // A custom interview finished on this screen has no feedback to open: it turns into the read-only room (the transcript
+  // and its closing card). Stable, because the live call's close effect depends on what it leads to.
+  const [finishedHere, setFinishedHere] = useState(false);
+  const onFinished = useCallback(() => setFinishedHere(true), []);
+  return finishedWhenOpened || finishedHere ? (
+    <FinishedInterview {...props} />
+  ) : (
+    <LiveInterview {...props} onFinished={onFinished} />
+  );
 }
 
 /**
@@ -86,9 +95,10 @@ function LiveInterview({
   onEnd,
   onStartNew,
   initials,
-}: ActiveInterviewProps) {
+  onFinished,
+}: ActiveInterviewProps & { onFinished: () => void }) {
   const { session } = interview;
-  const router = useRouter();
+  const { complete, finishing } = useInterviewCompletion({ session, onFinished });
   const readStatus = useReadInterviewStatus(session.id);
   const step = getInterviewStep(interview);
   const answer = useInterviewAnswer(session.id, transcript ?? [], session.question_count);
@@ -201,7 +211,7 @@ function LiveInterview({
     },
     onCompleted: () => {
       setLiveOpen(false);
-      router.push(feedbackStartRoute(session.id));
+      void complete();
     },
     onFailed: () => {
       setFallbackFailed(true);
@@ -213,7 +223,7 @@ function LiveInterview({
       setLiveResult({ refusal: result.refusal, joinDisabledUntil: result.joinDisabledUntil });
       setLiveOpen(false);
       if (result.completed) {
-        router.push(feedbackStartRoute(session.id));
+        void complete();
         return;
       }
       // A Leave (no token refusal): the candidate may have left during the closing text, so the interview can already be
@@ -221,16 +231,21 @@ function LiveInterview({
       if (result.refusal === null) {
         readStatus().then(
           (status) => {
-            if (status === "completed") router.push(feedbackStartRoute(session.id));
+            if (status === "completed") void complete();
           },
           () => {},
         );
       }
     },
-    [router, readStatus, session.id],
+    [complete, readStatus],
   );
   // Hiding the page closes the call (use-live-call disconnects); coming back shows the lobby (EC14).
   useLayoutEffect(() => () => setLiveOpen(false), []);
+
+  // A custom interview is being refreshed after it finished: neither the lobby nor Join may show on a completed one.
+  if (finishing) {
+    return <SessionSkeleton />;
+  }
 
   if (phase === "lobby" && liveOpen) {
     return (
@@ -293,12 +308,12 @@ function LiveInterview({
   if (!transcript) {
     footer = retryNotice(TRANSCRIPT_ERROR_MESSAGE, onRetryThread);
   } else if (phase === "closed") {
-    const ended = isEnded || step.kind === "ended";
+    const variant = closingVariant(session, isEnded || step.kind === "ended");
     closing = (
       <InterviewClosingCard
-        variant={ended ? "ended" : "completed"}
+        variant={variant}
         autoFocus
-        feedbackHref={ended ? undefined : feedbackStartRoute(session.id)}
+        feedbackHref={variant === "completed" ? feedbackStartRoute(session.id) : undefined}
         onStartNew={onStartNew}
       />
     );
@@ -378,7 +393,7 @@ function LiveInterview({
 /** An interview that was already over when opened: the transcript, replay on interviewer lines, the closing card. */
 function FinishedInterview({ interview, transcript, onRetryThread, isEnded, onStartNew }: ActiveInterviewProps) {
   const { session } = interview;
-  const ended = isEnded || getInterviewStep(interview).kind === "ended";
+  const variant = closingVariant(session, isEnded || getInterviewStep(interview).kind === "ended");
   const voice = useInterviewVoice(session.id);
   // Nothing happens on the stage of a finished interview: its transcript starts open.
   const [transcriptOpen, setTranscriptOpen] = useState(true);
@@ -400,8 +415,8 @@ function FinishedInterview({ interview, transcript, onRetryThread, isEnded, onSt
       onTranscriptOpenChange={setTranscriptOpen}
       closing={
         <InterviewClosingCard
-          variant={ended ? "ended" : "completed"}
-          feedbackHref={ended ? undefined : feedbackStartRoute(session.id)}
+          variant={variant}
+          feedbackHref={variant === "completed" ? feedbackStartRoute(session.id) : undefined}
           onStartNew={onStartNew}
         />
       }
@@ -409,6 +424,12 @@ function FinishedInterview({ interview, transcript, onRetryThread, isEnded, onSt
       onJump={() => {}}
     />
   );
+}
+
+/** Ended interviews have no feedback; a custom one that was completed has none yet either, only its transcript. */
+function closingVariant(session: Interview["session"], ended: boolean) {
+  if (ended) return "ended";
+  return session.mode === "custom" ? "customCompleted" : "completed";
 }
 
 function retryNotice(title: string, onRetry: () => void) {

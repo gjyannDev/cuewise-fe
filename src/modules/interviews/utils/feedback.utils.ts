@@ -64,6 +64,7 @@ export function getFeedbackErrorResult(error: unknown): FeedbackErrorResult {
   if (status === 409) {
     if (code === FEEDBACK_ERROR_CODES.inProgress) return { kind: "poll" };
     if (code === FEEDBACK_ERROR_CODES.notCompleted) return { kind: "notCompleted" };
+    if (code === FEEDBACK_ERROR_CODES.customUnavailable) return { kind: "customUnavailable" };
   }
   if (status === 404) return { kind: "notFound" };
   if (status === 429) return { kind: "rateLimited" };

@@ -3,6 +3,7 @@ import {
   ClipboardListIcon,
   ClockIcon,
   CloudOffIcon,
+  FileTextIcon,
   type LucideIcon,
   MessageSquareDashedIcon,
   RotateCcwIcon,
@@ -13,14 +14,14 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import { FEEDBACK_MESSAGES, HISTORY_ROUTE, INTERVIEWS_ROUTE } from "@/modules/interviews/constants";
+import { FEEDBACK_MESSAGES, HISTORY_ROUTE, interviewSessionRoute, INTERVIEWS_ROUTE } from "@/modules/interviews/constants";
 import type { FeedbackView } from "@/modules/interviews/types/interviews.types";
 import { InterviewMessageCard } from "@/modules/interviews/components/common/InterviewMessageCard";
 
 /** Every screen of the feedback page that is a message rather than the result. */
 export type FeedbackMessageKind = Extract<
   FeedbackView["kind"],
-  "none" | "insufficient" | "failed" | "stalled" | "unavailable" | "notCompleted" | "unknown"
+  "none" | "insufficient" | "failed" | "stalled" | "unavailable" | "customUnavailable" | "notCompleted" | "unknown"
 >;
 
 type FeedbackStateMessageProps = {
@@ -40,6 +41,7 @@ const ICONS: Record<FeedbackMessageKind, LucideIcon> = {
   failed: TriangleAlertIcon,
   stalled: ClockIcon,
   unavailable: CloudOffIcon,
+  customUnavailable: FileTextIcon,
   notCompleted: CircleDashedIcon,
   unknown: TriangleAlertIcon,
 };
@@ -75,6 +77,7 @@ export function FeedbackStateMessage({ kind, interviewId, message, onGenerate, o
         {linkButton(HISTORY_ROUTE, "Back to history", "outline")}
       </>
     ),
+    customUnavailable: linkButton(interviewSessionRoute(interviewId), "View transcript"),
     notCompleted: linkButton(`${INTERVIEWS_ROUTE}?session=${encodeURIComponent(interviewId)}`, "Continue interview"),
     unknown: tryAgain(onRetry),
   };
