@@ -110,9 +110,11 @@ export const liveRateLimitedMessage = (seconds: number) => `Too many attempts. T
 
 export const LIVE_JOIN_LABEL = "Join live";
 export const LIVE_HEADPHONES_NOTE = "Headphones required: the interviewer can hear your speakers.";
-/** How many caption lines stay on screen (the last few, newest at the bottom). */
-export const LIVE_CAPTION_LINES = 4;
 export const LIVE_CAPTIONS_LABEL = "Captions";
+/** The live call's microphone toggle (pressed = muted), next to `CONTROL_LABELS.mute` for the interviewer. */
+export const LIVE_MIC_LABEL = "Mute microphone";
+/** The transcript panel before the interviewer has said anything (EC9). */
+export const LIVE_CAPTIONS_EMPTY = "Captions appear here once the interviewer starts.";
 export const LIVE_CAPTION_SPEAKERS = { you: "You", interviewer: "Interviewer" } as const;
 
 /** The call screen's status line while a call is being set up or running (agent states come from LiveKit). */

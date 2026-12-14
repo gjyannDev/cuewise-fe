@@ -1,33 +1,16 @@
 "use client";
 
-import {
-  KeyboardIcon,
-  MessageSquareTextIcon,
-  MicIcon,
-  PhoneOffIcon,
-  RotateCcwIcon,
-  SendIcon,
-  SquareIcon,
-  VideoIcon,
-  VideoOffIcon,
-  Volume2Icon,
-  VolumeOffIcon,
-  XIcon,
-} from "lucide-react";
-import { type ReactNode, type Ref, useId, useRef, useState } from "react";
+import { MicIcon, RotateCcwIcon, SendIcon, SquareIcon, XIcon } from "lucide-react";
+import { type ReactNode, type Ref, useId } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Kbd, KbdGroup } from "@/components/ui/kbd";
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { Kbd } from "@/components/ui/kbd";
 import { Spinner } from "@/components/ui/spinner";
-import { Toggle } from "@/components/ui/toggle";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-import { CONTROL_LABELS, ROOM_SHORTCUTS } from "@/modules/interviews/constants";
+import { CONTROL_LABELS } from "@/modules/interviews/constants";
 import type { RoomPhase } from "@/modules/interviews/types/interviews.types";
-import { formatClock } from "@/modules/interviews/utils/format.utils";
-import { EndInterviewDialog } from "./EndInterviewDialog";
+import { RoomControlBar } from "./RoomControlBar";
 
 /** The answer waiting to be sent: its text and actions sit on the review card, so the transcript can stay closed. */
 export type ReviewAnswer = {
@@ -70,24 +53,8 @@ type RoomControlsProps = {
   onEnd: () => void;
 };
 
-/** Meet-style round controls: 44 px on a phone (the minimum touch size), 48 px from `sm`. */
-const ROUND = "size-11 shrink-0 rounded-full sm:size-12";
-/** A quiet filled circle (no outline), like Meet's. */
-const QUIET = "border-transparent bg-muted shadow-none hover:bg-muted/70 aria-pressed:bg-muted";
 /** Answer, Stop and Transcribing: a circle on a phone, a pill from `sm`. */
 const PILL = "h-11 w-11 shrink-0 rounded-full sm:h-12 sm:w-auto sm:px-6";
-
-type TooltipControl = { open?: boolean; onOpenChange?: (open: boolean) => void };
-
-/** An icon-only control's name, shown on hover and keyboard focus (AC1); the button keeps its own `aria-label`. */
-function withTooltip(label: string, control: ReactNode, tooltip?: TooltipControl) {
-  return (
-    <Tooltip open={tooltip?.open} onOpenChange={tooltip?.onOpenChange}>
-      <TooltipTrigger asChild>{control}</TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  );
-}
 
 /**
  * The room's control bar, like a call app's: the interview clock on the left (desktop); a floating pill with Answer (Stop
@@ -118,11 +85,6 @@ export function RoomControls({
   onReplay,
   onEnd,
 }: RoomControlsProps) {
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [endTooltip, setEndTooltip] = useState(false);
-  // The dialog gives focus back to End when it closes; that focus must not pop End's tooltip open (EC13).
-  const [skipEndTooltip, setSkipEndTooltip] = useState(false);
-  const endButton = useRef<HTMLButtonElement>(null);
   const micMessageId = useId();
   const recording = phase === "recording";
   const inReview = phase === "review" && review !== undefined;
@@ -181,7 +143,21 @@ export function RoomControls({
   }
 
   return (
-    <div className="flex shrink-0 flex-col items-center gap-3 pt-3">
+    <RoomControlBar
+      clock={clock}
+      camera={{ on: cameraOn, starting: cameraStarting, onToggle: onToggleCamera }}
+      speaker={{ muted, onToggle: onToggleMute }}
+      transcript={{ open: transcriptOpen, onToggle: onToggleTranscript }}
+      end={{ label: CONTROL_LABELS.end, disabled: !canEnd, confirm: true, onEnd }}
+      main={mainButton}
+      buttons={
+        recording
+          ? [{ label: CONTROL_LABELS.cancel, icon: <XIcon aria-hidden />, onClick: onCancel, shortcut: "Escape", position: "start" }]
+          : // Replay can't run while recording, so it makes room for Cancel and the bar keeps one row at 360 px.
+            [{ label: CONTROL_LABELS.replay, icon: <RotateCcwIcon aria-hidden />, onClick: onReplay, disabled: !canReplay, position: "beforeEnd" }]
+      }
+      shortcuts
+    >
       {inReview && (
         <div className="flex w-full max-w-2xl flex-col gap-3 rounded-2xl border bg-card p-4 shadow-sm">
           <p className="text-xs font-medium text-muted-foreground">Your answer, not sent yet</p>
@@ -220,153 +196,6 @@ export function RoomControls({
           {micMessage}
         </p>
       )}
-
-      <div className="relative flex w-full items-center justify-center">
-        <span className="absolute left-0 hidden text-sm text-muted-foreground tabular-nums md:block">
-          <span className="sr-only">Interview time </span>
-          {formatClock(clock)}
-        </span>
-
-        <div
-          role="group"
-          aria-label="Interview controls"
-          className="flex max-w-full items-center justify-center gap-1 rounded-full border bg-card p-1 shadow-md sm:gap-2 sm:p-2"
-        >
-          {mainButton}
-          {recording &&
-            withTooltip(
-              CONTROL_LABELS.cancel,
-              <Button
-                type="button"
-                variant="ghost"
-                className={cn(ROUND, QUIET)}
-                aria-label={CONTROL_LABELS.cancel}
-                aria-keyshortcuts="Escape"
-                onClick={onCancel}
-              >
-                <XIcon aria-hidden />
-              </Button>,
-            )}
-          {withTooltip(
-            CONTROL_LABELS.camera,
-            <Toggle
-              className={cn(ROUND, QUIET, "aria-[pressed=false]:bg-destructive/15 aria-[pressed=false]:text-destructive")}
-              pressed={cameraOn}
-              onPressedChange={onToggleCamera}
-              disabled={cameraStarting}
-              aria-label={CONTROL_LABELS.camera}
-            >
-              {cameraOn ? <VideoIcon aria-hidden /> : <VideoOffIcon aria-hidden />}
-            </Toggle>,
-          )}
-          {withTooltip(
-            CONTROL_LABELS.mute,
-            <Toggle
-              className={cn(ROUND, QUIET, "aria-pressed:bg-destructive/15 aria-pressed:text-destructive")}
-              pressed={muted}
-              onPressedChange={onToggleMute}
-              aria-label={CONTROL_LABELS.mute}
-            >
-              {muted ? <VolumeOffIcon aria-hidden /> : <Volume2Icon aria-hidden />}
-            </Toggle>,
-          )}
-          {/* Replay can't run while recording, so it makes room for Cancel and the bar keeps one row at 360 px. */}
-          {!recording &&
-            withTooltip(
-              CONTROL_LABELS.replay,
-              <Button
-                type="button"
-                variant="ghost"
-                className={cn(ROUND, QUIET)}
-                aria-label={CONTROL_LABELS.replay}
-                disabled={!canReplay}
-                onClick={onReplay}
-              >
-                <RotateCcwIcon aria-hidden />
-              </Button>,
-            )}
-          {withTooltip(
-            CONTROL_LABELS.end,
-            <Button
-              ref={endButton}
-              type="button"
-              variant="destructive"
-              className="h-11 w-11 shrink-0 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/80 sm:h-12 sm:w-16"
-              aria-label={CONTROL_LABELS.end}
-              disabled={!canEnd}
-              onClick={() => setIsConfirmOpen(true)}
-            >
-              <PhoneOffIcon aria-hidden />
-            </Button>,
-            {
-              open: endTooltip && !isConfirmOpen,
-              onOpenChange: (open) => {
-                if (open && skipEndTooltip) {
-                  setSkipEndTooltip(false);
-                  return;
-                }
-                setEndTooltip(open);
-              },
-            },
-          )}
-
-          <span aria-hidden className="mx-0.5 hidden h-6 w-px bg-border sm:block" />
-
-          {withTooltip(
-            CONTROL_LABELS.transcript,
-            <Toggle
-              className={cn(ROUND, QUIET, "aria-pressed:bg-primary/15 aria-pressed:text-primary-text")}
-              pressed={transcriptOpen}
-              onPressedChange={onToggleTranscript}
-              aria-label={CONTROL_LABELS.transcript}
-            >
-              <MessageSquareTextIcon aria-hidden />
-            </Toggle>,
-          )}
-          <Popover>
-            {withTooltip(
-              CONTROL_LABELS.shortcuts,
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className={cn(ROUND, QUIET, "hidden md:inline-flex")}
-                  aria-label={CONTROL_LABELS.shortcuts}
-                >
-                  <KeyboardIcon aria-hidden />
-                </Button>
-              </PopoverTrigger>,
-            )}
-            <PopoverContent side="top" className="w-72">
-              <PopoverTitle>{CONTROL_LABELS.shortcuts}</PopoverTitle>
-              <dl className="mt-3 flex flex-col gap-2 text-sm">
-                {ROOM_SHORTCUTS.map(({ keys, action }) => (
-                  <div key={action} className="flex items-center justify-between gap-3">
-                    <dt className="text-muted-foreground">{action}</dt>
-                    <dd>
-                      <KbdGroup>
-                        {keys.map((key) => (
-                          <Kbd key={key}>{key}</Kbd>
-                        ))}
-                      </KbdGroup>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </PopoverContent>
-          </Popover>
-        </div>
-      </div>
-
-      <EndInterviewDialog
-        open={isConfirmOpen}
-        onOpenChange={(open) => {
-          if (!open) setSkipEndTooltip(true);
-          setIsConfirmOpen(open);
-        }}
-        onConfirm={onEnd}
-        returnFocusTo={endButton}
-      />
-    </div>
+    </RoomControlBar>
   );
 }

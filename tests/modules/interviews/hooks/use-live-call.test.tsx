@@ -23,16 +23,27 @@ function setup(
     usable?: boolean;
     fetchToken?: () => Promise<typeof GRANT>;
     readStatus?: () => Promise<"completed" | "in-progress">;
+    setMicFails?: boolean;
   } = {},
 ) {
   const calls: string[] = [];
   let handlers: LivePortHandlers | undefined;
+  let micInFlight = 0;
+  let micMostInFlight = 0;
   const port: LivePort = {
     connect: vi.fn(async (_url, _token, h) => {
       calls.push("connect");
       handlers = h;
     }),
     disconnect: vi.fn(() => void calls.push("disconnect")),
+    setMicEnabled: vi.fn(async (enabled: boolean) => {
+      calls.push(`setMic:${enabled}`);
+      micInFlight += 1;
+      micMostInFlight = Math.max(micMostInFlight, micInFlight);
+      await Promise.resolve();
+      micInFlight -= 1;
+      if (overrides.setMicFails) throw new Error("mic");
+    }),
   };
   const checkMic = vi.fn(async () => {
     calls.push("mic");
@@ -45,7 +56,6 @@ function setup(
         return GRANT;
       }),
   );
-  const releaseCamera = vi.fn(() => void calls.push("camera"));
   const refetch = vi.fn(async () => undefined);
   const readStatus = vi.fn(
     overrides.readStatus ?? (async () => "in-progress" as const),
@@ -55,7 +65,6 @@ function setup(
       port,
       checkMic,
       fetchToken,
-      releaseCamera,
       refetch,
       readStatus,
     }),
@@ -66,10 +75,10 @@ function setup(
     port,
     checkMic,
     fetchToken,
-    releaseCamera,
     refetch,
     readStatus,
     handlers: () => handlers!,
+    micMostInFlight: () => micMostInFlight,
   };
 }
 
@@ -83,13 +92,13 @@ afterEach(() => {
 });
 
 describe("useLiveCall", () => {
-  it("join runs the mic, then the token, then releases the camera and connects (AC2, AC4)", async () => {
+  it("join runs the mic, then the token, then connects, and never touches the camera (AC2, AC4)", async () => {
     const t = setup();
 
     act(() => t.result.current.join());
     await settle();
 
-    expect(t.calls).toEqual(["mic", "token", "camera", "connect"]);
+    expect(t.calls).toEqual(["mic", "token", "connect"]);
     expect(t.port.connect).toHaveBeenCalledWith(
       GRANT.url,
       GRANT.token,
@@ -349,7 +358,6 @@ describe("useLiveCall: one token per join (U8b2b R7)", () => {
           port: t.port,
           checkMic: t.checkMic,
           fetchToken: t.fetchToken,
-          releaseCamera: t.releaseCamera,
           refetch: t.refetch,
           readStatus: t.readStatus,
         });
@@ -397,5 +405,103 @@ describe("useLiveCall: one token per join (U8b2b R7)", () => {
     await settle();
 
     expect(t.fetchToken).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useLiveCall: microphone mute and the progress reread (live-call-room-ui)", () => {
+  it("toggling in a call mutes, then unmutes, through the port (AC6)", async () => {
+    const t = await inCall();
+
+    act(() => t.result.current.toggleMic());
+    await settle();
+    act(() => t.result.current.toggleMic());
+    await settle();
+
+    expect(t.calls.filter((c) => c.startsWith("setMic"))).toEqual(["setMic:false", "setMic:true"]);
+    expect(t.result.current.state.micMuted).toBe(false);
+  });
+
+  it("two quick toggles reach the port one after the other, in order", async () => {
+    const t = await inCall();
+
+    act(() => {
+      t.result.current.toggleMic();
+      t.result.current.toggleMic();
+    });
+    await settle();
+
+    expect(t.micMostInFlight()).toBe(1);
+    expect(t.calls.filter((c) => c.startsWith("setMic"))).toEqual(["setMic:false", "setMic:true"]);
+    expect(t.result.current.state.micMuted).toBe(false);
+  });
+
+  it("a rejoin connects unmuted, and the port isn't asked to mute before the connect (D10, EC4)", async () => {
+    const t = await inCall();
+    act(() => t.result.current.toggleMic());
+    await settle();
+    expect(t.result.current.state.micMuted).toBe(true);
+    act(() => t.handlers().onDisconnected("closed"));
+    t.calls.length = 0;
+
+    act(() => t.result.current.join());
+    await settle();
+
+    expect(t.result.current.state.micMuted).toBe(false);
+    expect(t.calls).toEqual(["mic", "token", "connect"]);
+  });
+
+  it("a mute that fails ends the call as mic-lost", async () => {
+    const t = await inCall({ setMicFails: true });
+
+    act(() => t.result.current.toggleMic());
+    await settle();
+
+    expect(t.result.current.state).toMatchObject({ phase: "ended", reason: "mic-lost" });
+  });
+
+  it("toggleMic while waiting for the agent does nothing (EC5)", async () => {
+    const t = setup();
+    act(() => t.result.current.join());
+    await settle();
+    act(() => t.handlers().onConnected());
+
+    act(() => t.result.current.toggleMic());
+    await settle();
+
+    expect(t.port.setMicEnabled).not.toHaveBeenCalled();
+  });
+
+  it("toggleSpeaker flips the interviewer mute", async () => {
+    const t = await inCall();
+    act(() => t.result.current.toggleSpeaker());
+    expect(t.result.current.state.speakerMuted).toBe(true);
+  });
+
+  it("agentStoppedSpeaking rereads the interview through refetch (AC10)", async () => {
+    const t = await inCall();
+
+    act(() => t.result.current.agentStoppedSpeaking());
+
+    expect(t.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("a refetch that rejects leaves the call as it was (EC7)", async () => {
+    const t = await inCall();
+    t.refetch.mockRejectedValueOnce(new Error("x"));
+
+    act(() => t.result.current.agentStoppedSpeaking());
+    await settle();
+
+    expect(t.result.current.state.phase).toBe("in-call");
+  });
+
+  it("a whole call only asks the port for connect, setMicEnabled and disconnect, and has no camera collaborator (AC4)", async () => {
+    const t = await inCall();
+    act(() => t.result.current.toggleMic());
+    await settle();
+    act(() => t.result.current.leave());
+
+    expect(Object.keys(t.port).sort()).toEqual(["connect", "disconnect", "setMicEnabled"]);
+    expect(t.calls).toEqual(["mic", "token", "connect", "setMic:false", "disconnect"]);
   });
 });

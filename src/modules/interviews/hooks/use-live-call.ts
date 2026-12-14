@@ -19,7 +19,6 @@ type Deps = {
   /** Asks for the microphone; true when it can be used. The lobby shows why when it can't. */
   checkMic: () => Promise<boolean>;
   fetchToken: () => Promise<LiveToken>;
-  releaseCamera: () => void;
   refetch: () => Promise<unknown>;
   /** Reads the interview fresh once the last agent left: is it over? Rejects when the read fails. */
   readStatus: () => Promise<"completed" | "in-progress">;
@@ -37,11 +36,13 @@ export function useLiveCall(deps: Deps) {
   const depsRef = useRef(deps);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const dispatchRef = useRef<(event: LiveCallEvent) => void>(() => {});
+  // Mute and unmute run one after the other, so a fast double click can't leave two in flight and end up out of order.
+  const micQueueRef = useRef<Promise<unknown>>(Promise.resolve());
 
   const stopTimer = useCallback(() => clearTimeout(timerRef.current), []);
 
   const run = useCallback((effect: LiveCallEffect) => {
-    const { port, checkMic, fetchToken, releaseCamera, refetch, readStatus } =
+    const { port, checkMic, fetchToken, refetch, readStatus } =
       depsRef.current;
     const dispatch = (event: LiveCallEvent) => dispatchRef.current(event);
     switch (effect.type) {
@@ -68,9 +69,6 @@ export function useLiveCall(deps: Deps) {
         );
         return;
       }
-      case "releaseCamera":
-        releaseCamera();
-        return;
       case "connect": {
         const { attempt, url, token } = effect;
         port
@@ -94,6 +92,14 @@ export function useLiveCall(deps: Deps) {
       case "disconnect":
         port.disconnect();
         return;
+      case "setMic": {
+        // A mute that can't be applied leaves the candidate unheard or unmuted by surprise: end as a lost microphone.
+        const { attempt } = stateRef.current;
+        micQueueRef.current = micQueueRef.current
+          .then(() => port.setMicEnabled(effect.enabled))
+          .catch(() => dispatch({ type: "micLost", attempt }));
+        return;
+      }
       case "startAgentTimer": {
         const { attempt } = effect;
         clearTimeout(timerRef.current);
@@ -135,6 +141,19 @@ export function useLiveCall(deps: Deps) {
     [],
   );
   const leave = useCallback(() => dispatchRef.current({ type: "leave" }), []);
+  // The current attempt is read at call time, so a late call from an earlier join is ignored by the reducer.
+  const toggleMic = useCallback(
+    () => dispatchRef.current({ type: "toggleMic", attempt: stateRef.current.attempt }),
+    [],
+  );
+  const toggleSpeaker = useCallback(
+    () => dispatchRef.current({ type: "toggleSpeaker" }),
+    [],
+  );
+  const agentStoppedSpeaking = useCallback(
+    () => dispatchRef.current({ type: "agentStoppedSpeaking", attempt: stateRef.current.attempt }),
+    [],
+  );
 
   useLayoutEffect(
     () => () => {
@@ -144,5 +163,5 @@ export function useLiveCall(deps: Deps) {
     [stopTimer],
   );
 
-  return { state, join, leave };
+  return { state, join, leave, toggleMic, toggleSpeaker, agentStoppedSpeaking };
 }

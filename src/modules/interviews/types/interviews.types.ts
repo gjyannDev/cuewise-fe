@@ -124,6 +124,10 @@ export type LiveCallState = {
   refusal: LiveTokenErrorResult | null;
   /** Epoch ms until which Join live stays disabled after a 429. */
   joinDisabledUntil: number | null;
+  /** The candidate's microphone is muted (sent as silence). Every join starts unmuted. */
+  micMuted: boolean;
+  /** The interviewer's voice is silenced in this tab only. Every join starts unmuted. */
+  speakerMuted: boolean;
 };
 
 /** What reading the interview after the last agent left found: it is over, still going, or the read failed. */
@@ -154,15 +158,19 @@ export type LiveCallEvent =
       attempt: number;
       reason: "duplicate-identity" | "closed";
     }
-  | { type: "micLost"; attempt: number };
+  | { type: "micLost"; attempt: number }
+  | { type: "toggleMic"; attempt: number }
+  | { type: "toggleSpeaker" }
+  /** The interviewer finished a spoken turn: the interview is reread so the progress follows the saved turns. */
+  | { type: "agentStoppedSpeaking"; attempt: number };
 
 /** What the hook must do next. Plain data: the token appears only in `connect`, nowhere in state. */
 export type LiveCallEffect =
   | { type: "checkMic"; attempt: number }
   | { type: "fetchToken"; attempt: number }
-  | { type: "releaseCamera" }
   | { type: "connect"; attempt: number; url: string; token: string }
   | { type: "disconnect" }
+  | { type: "setMic"; enabled: boolean }
   | { type: "startAgentTimer"; attempt: number }
   | { type: "stopAgentTimer" }
   | { type: "refetchInterview" }
@@ -207,6 +215,8 @@ export type LivePort = {
     handlers: LivePortHandlers,
   ) => Promise<void>;
   disconnect: () => void;
+  /** Mutes or unmutes the published microphone (the track stays published). Rejects when it can't. */
+  setMicEnabled: (enabled: boolean) => Promise<void>;
 };
 
 /**
@@ -227,6 +237,15 @@ export type InterviewerLine = { kind: "question" | "reaction"; id: string };
 export type SpeechErrorResult =
   | { kind: "resync" }
   | { kind: "message"; message: string };
+
+/** What the stage shows of the candidate: the camera stream (null: off or blocked) and the initials for the empty tile. */
+export type RoomCameraTile = { stream: MediaStream | null; initials: string };
+
+/** What the control bar needs of the camera: is it on, is it starting, and the toggle. */
+export type RoomCameraControl = { on: boolean; starting: boolean; onToggle: () => void };
+
+/** Both halves, built once by the container and handed down whole. */
+export type RoomCamera = RoomCameraTile & RoomCameraControl;
 
 /** Where the room is in a turn (the spec's turn table). */
 export type RoomPhase =

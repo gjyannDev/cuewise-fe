@@ -10,7 +10,9 @@ import {
 import type {
   LiveCallEffect,
   LiveCallEvent,
+  LiveCallPhase,
   LiveCallState,
+  LiveCaption,
   LiveCaptionUpdate,
   LiveEndReason,
   LiveTokenErrorResult,
@@ -65,6 +67,8 @@ export const initialLiveCallState: LiveCallState = {
   reason: null,
   refusal: null,
   joinDisabledUntil: null,
+  micMuted: false,
+  speakerMuted: false,
 };
 
 const unchanged = (state: LiveCallState): Result => ({ state, effects: [] });
@@ -115,6 +119,11 @@ export function reduceLiveCall(
     };
   }
 
+  if (event.type === "toggleSpeaker") {
+    if (state.phase === "idle") return unchanged(state);
+    return { state: { ...state, speakerMuted: !state.speakerMuted }, effects: [] };
+  }
+
   if (event.attempt !== state.attempt) return unchanged(state);
 
   switch (event.type) {
@@ -134,7 +143,6 @@ export function reduceLiveCall(
       return {
         state: { ...state, phase: "connecting" },
         effects: [
-          { type: "releaseCamera" },
           {
             type: "connect",
             attempt: state.attempt,
@@ -261,9 +269,34 @@ export function reduceLiveCall(
       return end(state, "mic-lost");
     }
 
+    // Only while the call is up: the toggle is disabled outside it (EC5).
+    case "toggleMic": {
+      if (state.phase !== "in-call") return unchanged(state);
+      const micMuted = !state.micMuted;
+      return {
+        state: { ...state, micMuted },
+        effects: [{ type: "setMic", enabled: !micMuted }],
+      };
+    }
+
+    case "agentStoppedSpeaking": {
+      if (state.phase !== "in-call") return unchanged(state);
+      return { state, effects: [{ type: "refetchInterview" }] };
+    }
+
     default:
       return unchanged(state);
   }
+}
+
+/** The clock counts from the connect and keeps going through a reconnect. */
+export function liveClockRunning(phase: LiveCallPhase): boolean {
+  return phase === "waiting-agent" || phase === "in-call" || phase === "reconnecting";
+}
+
+/** The interviewer's last caption line, for the stage (the candidate's own lines only show in the transcript). */
+export function latestInterviewerCaption(captions: readonly LiveCaption[]): string | undefined {
+  return captions.findLast((caption) => caption.speaker === "interviewer")?.text;
 }
 
 /**

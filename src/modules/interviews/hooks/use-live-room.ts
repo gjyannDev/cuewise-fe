@@ -57,6 +57,11 @@ function createLivePort(room: Room): LivePort {
       stopListening = () => {};
       void room.disconnect();
     },
+
+    // Mutes the track that is already published, so unmuting needs no new negotiation.
+    async setMicEnabled(enabled) {
+      await room.localParticipant.setMicrophoneEnabled(enabled);
+    },
   };
 }
 

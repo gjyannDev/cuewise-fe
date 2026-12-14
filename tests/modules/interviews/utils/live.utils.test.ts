@@ -9,12 +9,15 @@ import {
 import {
   getLiveTokenErrorResult,
   initialLiveCallState,
+  latestInterviewerCaption,
+  liveClockRunning,
   mergeCaption,
   readCaptionStream,
   reduceLiveCall,
 } from "@/modules/interviews/utils/live.utils";
 import type {
   LiveCallEvent,
+  LiveCallPhase,
   LiveCallState,
   LiveCaptionUpdate,
 } from "@/modules/interviews/types/interviews.types";
@@ -160,14 +163,12 @@ describe("reduceLiveCall", () => {
     expect(effects).toContainEqual({ type: "fetchToken", attempt: 1 });
   });
 
-  it("a token connects with exactly its url and token, and releases the camera first (AC4)", () => {
+  it("a token connects with exactly its url and token and keeps the camera (AC4, FR4)", () => {
     const { state, effects } = run(toConnecting);
 
     expect(state.phase).toBe("connecting");
-    expect(effects.slice(-2)).toEqual([
-      { type: "releaseCamera" },
-      { type: "connect", attempt: 1, ...GRANT },
-    ]);
+    expect(effects.at(-1)).toEqual({ type: "connect", attempt: 1, ...GRANT });
+    expect(effects.some((e) => (e.type as string) === "releaseCamera")).toBe(false);
   });
 
   it("the token is never kept in state (AC10)", () => {
@@ -604,5 +605,92 @@ describe("reduceLiveCall: the agent leaves and the interview is read (U8b2b)", (
     const finished = run([...toInCall, agentLeft(0), read("completed")]).state;
 
     expect(run([JOIN], finished).state.completed).toBe(false);
+  });
+});
+
+describe("reduceLiveCall: mute and the progress reread (live-call-room-ui)", () => {
+  const toggleMic: LiveCallEvent = { type: "toggleMic", attempt: 1 };
+
+  it("toggleMic in a call flips micMuted and sets the microphone, both ways (AC6)", () => {
+    const muted = run([...toInCall, toggleMic]);
+    expect(muted.state.micMuted).toBe(true);
+    expect(muted.effects.at(-1)).toEqual({ type: "setMic", enabled: false });
+
+    const unmuted = run([toggleMic], muted.state);
+    expect(unmuted.state.micMuted).toBe(false);
+    expect(unmuted.effects).toEqual([{ type: "setMic", enabled: true }]);
+  });
+
+  it.each([
+    ["connecting", toConnecting],
+    ["waiting-agent", toWaiting],
+  ] as const)("toggleMic while %s does nothing (EC5)", (_phase, events) => {
+    const before = run(events).state;
+    const after = run([toggleMic], before);
+    expect(after.state).toBe(before);
+    expect(after.effects).toEqual([]);
+  });
+
+  it("toggleMic while reconnecting does nothing (EC5)", () => {
+    const before = run([...toInCall, { type: "reconnecting", attempt: 1 }]).state;
+    expect(run([toggleMic], before)).toEqual({ state: before, effects: [] });
+  });
+
+  it("a toggleMic from an earlier join is ignored", () => {
+    const before = run(toInCall).state;
+    expect(run([{ type: "toggleMic", attempt: 0 }], before)).toEqual({ state: before, effects: [] });
+  });
+
+  it("a new join after a mute starts unmuted (D10, EC4)", () => {
+    const muted = run([...toInCall, toggleMic, { type: "toggleSpeaker" }, { type: "disconnected", attempt: 1, reason: "closed" }]).state;
+    expect(muted).toMatchObject({ micMuted: true, speakerMuted: true });
+    expect(run([JOIN], muted).state).toMatchObject({ micMuted: false, speakerMuted: false });
+  });
+
+  it("toggleSpeaker flips speakerMuted with no effect, in any phase but idle", () => {
+    const first = run([...toWaiting, { type: "toggleSpeaker" }]);
+    expect(first.state.speakerMuted).toBe(true);
+    expect(run([{ type: "toggleSpeaker" }], first.state)).toMatchObject({ state: { speakerMuted: false }, effects: [] });
+    expect(run([{ type: "toggleSpeaker" }]).state.speakerMuted).toBe(false);
+  });
+
+  it("agentStoppedSpeaking in a call rereads the interview, and does nothing elsewhere (FR9)", () => {
+    const stopped: LiveCallEvent = { type: "agentStoppedSpeaking", attempt: 1 };
+    expect(run([stopped], run(toInCall).state).effects).toEqual([{ type: "refetchInterview" }]);
+    const waiting = run(toWaiting).state;
+    expect(run([stopped], waiting)).toEqual({ state: waiting, effects: [] });
+  });
+});
+
+describe("liveClockRunning", () => {
+  it.each([
+    ["idle", false],
+    ["checking-mic", false],
+    ["fetching-token", false],
+    ["connecting", false],
+    ["waiting-agent", true],
+    ["in-call", true],
+    ["reconnecting", true],
+    ["ended", false],
+  ] as [LiveCallPhase, boolean][])("%s -> %s", (phase, running) => {
+    expect(liveClockRunning(phase)).toBe(running);
+  });
+});
+
+describe("latestInterviewerCaption", () => {
+  const line = (speaker: "you" | "interviewer", text: string) => ({ id: text, speaker, text, final: true });
+
+  it("is undefined with no captions", () => {
+    expect(latestInterviewerCaption([])).toBeUndefined();
+  });
+
+  it("is the last interviewer line, also when you spoke after it", () => {
+    expect(
+      latestInterviewerCaption([line("interviewer", "one"), line("you", "mine"), line("interviewer", "two"), line("you", "later")]),
+    ).toBe("two");
+  });
+
+  it("is undefined when only you have spoken", () => {
+    expect(latestInterviewerCaption([line("you", "hello")])).toBeUndefined();
   });
 });

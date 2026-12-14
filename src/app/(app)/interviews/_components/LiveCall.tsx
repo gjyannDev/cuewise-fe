@@ -7,7 +7,7 @@ import {
   useRoomContext,
   useVoiceAssistant,
 } from "@livekit/components-react";
-import { useEffect, useMemo } from "react";
+import { type ComponentProps, useEffect, useMemo, useRef, useState } from "react";
 
 import { LiveCallScreen } from "@/modules/interviews/components/live/LiveCallScreen";
 import {
@@ -16,21 +16,28 @@ import {
 } from "@/modules/interviews/constants";
 import { useLiveCall } from "@/modules/interviews/hooks/use-live-call";
 import { useLiveCaptions, useLiveRoom } from "@/modules/interviews/hooks/use-live-room";
+import { useRoomClock } from "@/modules/interviews/hooks/use-room-clock";
 import {
   useReadInterviewStatus,
   useRefetchInterview,
 } from "@/modules/interviews/queries/interviews.queries";
 import { useLiveTokenMutation } from "@/modules/interviews/queries/live.queries";
 import type {
+  InterviewSession,
   LiveCallState,
   LiveCaption,
+  RoomCamera,
 } from "@/modules/interviews/types/interviews.types";
+import { liveClockRunning } from "@/modules/interviews/utils/live.utils";
 
 type LiveCallProps = {
-  sessionId: string;
+  session: InterviewSession;
+  /** The progress number: the main question of the saved turns (the container rereads them as the call goes). */
+  mainNumber: number;
+  /** The lobby's camera, handed down whole: the call only shows it, it never publishes video. */
+  camera: RoomCamera;
   /** The lobby's microphone check (true when usable); the lobby shows why when it isn't. */
   checkMic: () => Promise<boolean>;
-  releaseCamera: () => void;
   /** The call is over or was never joined (Leave, a refused token, no microphone, the interview finished): back to the lobby or on to the feedback. */
   onClose: (
     result: Pick<LiveCallState, "refusal" | "joinDisabledUntil" | "completed">,
@@ -46,25 +53,29 @@ type LiveCallProps = {
  * the interviewer's audio, captions) and hands down as plain props. The only file that imports components-react.
  */
 export default function LiveCall({
-  sessionId,
+  session,
+  mainNumber,
+  camera,
   checkMic,
-  releaseCamera,
   onClose,
   onFallback,
   fallbackBusy,
 }: LiveCallProps) {
   const { room, port } = useLiveRoom();
-  const { mutateAsync: fetchToken } = useLiveTokenMutation(sessionId);
-  const refetch = useRefetchInterview(sessionId);
-  const readStatus = useReadInterviewStatus(sessionId);
-  const { state, join, leave } = useLiveCall({
-    port,
-    checkMic,
-    fetchToken,
-    releaseCamera,
-    refetch,
-    readStatus,
-  });
+  const { mutateAsync: fetchToken } = useLiveTokenMutation(session.id);
+  const refetch = useRefetchInterview(session.id);
+  const readStatus = useReadInterviewStatus(session.id);
+  const { state, join, leave, toggleMic, toggleSpeaker, agentStoppedSpeaking } =
+    useLiveCall({
+      port,
+      checkMic,
+      fetchToken,
+      refetch,
+      readStatus,
+    });
+  // Closed every time the call opens (this component mounts per call), as the room's panel is.
+  const [transcriptOpen, setTranscriptOpen] = useState(false);
+  const clock = useRoomClock(liveClockRunning(state.phase));
 
   useEffect(() => {
     join();
@@ -80,34 +91,48 @@ export default function LiveCall({
 
   return (
     <RoomContext.Provider value={room}>
-      <RoomAudioRenderer />
+      {/* `volume`, never `muted`: a muted renderer makes the server stop sending, which would freeze the visualizer. */}
+      <RoomAudioRenderer volume={state.speakerMuted ? 0 : 1} />
       <CallBody
         phase={phase}
         reason={state.reason}
-        onLeave={leave}
-        onRejoin={join}
-        onFallback={onFallback}
-        fallbackBusy={fallbackBusy}
+        roomInfo={{ session, mainNumber, clock }}
+        camera={camera}
+        mute={{
+          mic: state.micMuted,
+          speaker: state.speakerMuted,
+          onToggleMic: toggleMic,
+          onToggleSpeaker: toggleSpeaker,
+        }}
+        transcript={{ open: transcriptOpen, onOpenChange: setTranscriptOpen }}
+        actions={{ onLeave: leave, onRejoin: join, onFallback, fallbackBusy }}
+        onAgentStoppedSpeaking={agentStoppedSpeaking}
       />
     </RoomContext.Provider>
   );
 }
 
+type CallBodyProps = {
+  phase: Exclude<LiveCallState["phase"], "idle">;
+  reason: LiveCallState["reason"];
+  roomInfo: { session: InterviewSession; mainNumber: number; clock: number };
+  camera: RoomCamera;
+  mute: ComponentProps<typeof LiveCallScreen>["mute"];
+  transcript: ComponentProps<typeof LiveCallScreen>["transcript"];
+  actions: ComponentProps<typeof LiveCallScreen>["actions"];
+  onAgentStoppedSpeaking: () => void;
+};
+
 function CallBody({
   phase,
   reason,
-  onLeave,
-  onRejoin,
-  onFallback,
-  fallbackBusy,
-}: {
-  phase: Exclude<LiveCallState["phase"], "idle">;
-  reason: LiveCallState["reason"];
-  onLeave: () => void;
-  onRejoin: () => void;
-  onFallback: () => void;
-  fallbackBusy: boolean;
-}) {
+  roomInfo,
+  camera,
+  mute,
+  transcript,
+  actions,
+  onAgentStoppedSpeaking,
+}: CallBodyProps) {
   const { state: agentState, audioTrack } = useVoiceAssistant();
   const updates = useLiveCaptions(useRoomContext());
   const captions = useMemo<LiveCaption[]>(
@@ -121,6 +146,14 @@ function CallBody({
     [updates],
   );
 
+  // The interviewer finishing a spoken turn is an external event, so the progress is reread from an effect that
+  // watches the agent state change (not derived state).
+  const wasSpeaking = useRef(false);
+  useEffect(() => {
+    if (wasSpeaking.current && agentState !== "speaking") onAgentStoppedSpeaking();
+    wasSpeaking.current = agentState === "speaking";
+  }, [agentState, onAgentStoppedSpeaking]);
+
   const agentLabel =
     agentState === "listening" ||
     agentState === "thinking" ||
@@ -130,9 +163,12 @@ function CallBody({
 
   return (
     <LiveCallScreen
-      phase={phase}
-      reason={reason}
-      agentLabel={agentLabel}
+      room={roomInfo}
+      call={{ phase, reason, agentLabel, speaking: agentState === "speaking" }}
+      camera={camera}
+      mute={mute}
+      transcript={transcript}
+      actions={actions}
       visualizer={
         <BarVisualizer
           state={agentState}
@@ -142,10 +178,6 @@ function CallBody({
         />
       }
       captions={captions}
-      onLeave={onLeave}
-      onRejoin={onRejoin}
-      onFallback={onFallback}
-      fallbackBusy={fallbackBusy}
     />
   );
 }

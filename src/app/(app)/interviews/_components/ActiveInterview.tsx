@@ -39,6 +39,7 @@ import type {
   InterviewerLine,
   LiveCallState,
   MicCheck,
+  RoomCamera,
   TranscriptItem,
 } from "@/modules/interviews/types/interviews.types";
 import { formatLobbySummary } from "@/modules/interviews/utils/format.utils";
@@ -94,6 +95,14 @@ function LiveInterview({
   const answer = useInterviewAnswer(session.id, transcript ?? [], session.question_count);
   const voice = useInterviewVoice(session.id);
   const camera = useCamera();
+  // The live call gets the tile and the toggle as one value (the stream is only shown there, never published).
+  const roomCamera: RoomCamera = {
+    stream: camera.stream,
+    initials,
+    on: camera.stream !== null,
+    starting: camera.status === "requesting",
+    onToggle: camera.toggle,
+  };
   // The recorder reports into the turn, which needs the recorder first: its callback goes through this ref.
   const onRecorded = useRef<(recording: Blob | null, end: RecordingEnd) => void>(() => {});
   const recorder = useAudioRecorder({
@@ -235,9 +244,10 @@ function LiveInterview({
   if (phase === "lobby" && liveOpen) {
     return (
       <LiveCall
-        sessionId={session.id}
+        session={session}
+        mainNumber={turn.view.mainNumber}
+        camera={roomCamera}
         checkMic={checkMic}
-        releaseCamera={camera.release}
         onClose={closeLive}
         onFallback={voiceFallback.start}
         fallbackBusy={voiceFallback.busy}
