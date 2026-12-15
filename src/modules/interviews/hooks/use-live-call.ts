@@ -26,7 +26,7 @@ type Deps = {
 
 /**
  * Runs the live call: feeds events to `reduceLiveCall` and carries out its effects with the injected collaborators
- * (the LiveKit port, the microphone check, the token request). Holds the 15 s agent timer, and disconnects and resets
+ * (the LiveKit port, the microphone check, the token request). Holds the agent timer (`LIVE_AGENT_WAIT_MS`), and disconnects and resets
  * when the screen goes away: under `cacheComponents` a left page is hidden, not unmounted, and hiding runs this cleanup.
  * The token lives only in the `connect` effect's arguments: never in state, storage or the URL.
  */

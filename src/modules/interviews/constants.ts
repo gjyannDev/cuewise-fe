@@ -97,8 +97,9 @@ export const LIVE_TOKEN_TIMEOUT_MS = 15_000;
 export const LIVE_TOKEN_DEFAULT_RETRY_SECONDS = 60;
 /** The longest wait a 429's `Retry-After` can put on "Join live" (a bad header must not lock it for hours). */
 export const LIVE_TOKEN_MAX_RETRY_SECONDS = 600;
-/** How long a connected call waits for the interviewer's agent before offering Retry (EC8). */
-export const LIVE_AGENT_WAIT_MS = 15_000;
+/** How long a connected call waits for the interviewer's agent before offering Retry (EC8). 45 s, not 15: on LiveKit
+ * Cloud's free plan an idle agent sleeps, and waking it (container start, app load) can take longer than 15 s. */
+export const LIVE_AGENT_WAIT_MS = 45_000;
 
 /** Token refusals (EC3–EC6). Backend text is never shown; a 429 builds its message from the wait. */
 export const LIVE_TOKEN_MESSAGES = {

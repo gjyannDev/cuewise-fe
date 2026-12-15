@@ -151,7 +151,7 @@ describe("useLiveCall", () => {
     expect(t.refetch).toHaveBeenCalledTimes(1);
   });
 
-  it("no agent within 15 s ends the call and disconnects (AC7)", async () => {
+  it("no agent within the agent wait ends the call and disconnects (AC7)", async () => {
     const t = setup();
     act(() => t.result.current.join());
     await settle();
