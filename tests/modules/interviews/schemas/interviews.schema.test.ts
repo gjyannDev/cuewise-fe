@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_START_VALUES, ROLE_LABELS, ROLE_OPTIONS, ROLES } from "@/modules/interviews/constants";
+import {
+  DEFAULT_START_VALUES,
+  ROLE_LABELS,
+  ROLE_OPTIONS,
+  ROLES,
+} from "@/modules/interviews/constants";
 import {
   answerRequestSchema,
   answerResponseSchema,
@@ -16,7 +21,12 @@ import {
   transcriptionResponseSchema,
   transcriptSchema,
 } from "@/modules/interviews/schemas/interviews.schema";
-import { emptyFeedback, feedback, feedbackQuestion, interviewListItem } from "@tests/helpers/interviews";
+import {
+  emptyFeedback,
+  feedback,
+  feedbackQuestion,
+  interviewListItem,
+} from "@tests/helpers/interviews";
 
 describe("history sort and size params", () => {
   it.each([
@@ -27,17 +37,26 @@ describe("history sort and size params", () => {
     expect(historySizeParamSchema.parse(raw)).toBe(size);
   });
 
-  it.each(["7", "0", "100", "abc", "", "020", "1e1"])("rejects ?size=%j (R2, E1)", (raw) => {
-    expect(historySizeParamSchema.safeParse(raw).success).toBe(false);
-  });
+  it.each(["7", "0", "100", "abc", "", "020", "1e1"])(
+    "rejects ?size=%j (R2, E1)",
+    (raw) => {
+      expect(historySizeParamSchema.safeParse(raw).success).toBe(false);
+    },
+  );
 
-  it.each(["created_at", "role", "level", "interview_type", "status"])("accepts ?sort=%s (R3)", (raw) => {
-    expect(historySortParamSchema.parse(raw)).toBe(raw);
-  });
+  it.each(["created_at", "role", "level", "interview_type", "status"])(
+    "accepts ?sort=%s (R3)",
+    (raw) => {
+      expect(historySortParamSchema.parse(raw)).toBe(raw);
+    },
+  );
 
-  it.each(["progress", "actions", "id", "Role", ""])("rejects ?sort=%j (R3, E1)", (raw) => {
-    expect(historySortParamSchema.safeParse(raw).success).toBe(false);
-  });
+  it.each(["progress", "actions", "id", "Role", ""])(
+    "rejects ?sort=%j (R3, E1)",
+    (raw) => {
+      expect(historySortParamSchema.safeParse(raw).success).toBe(false);
+    },
+  );
 
   it("accepts asc and desc only (R4, E1)", () => {
     expect(historyOrderParamSchema.parse("asc")).toBe("asc");
@@ -46,12 +65,18 @@ describe("history sort and size params", () => {
   });
 });
 
-const issuesFor = (result: { success: boolean; error?: { issues: { path: PropertyKey[] }[] } }) =>
-  result.error?.issues.map((issue) => issue.path.join(".")) ?? [];
+const issuesFor = (result: {
+  success: boolean;
+  error?: { issues: { path: PropertyKey[] }[] };
+}) => result.error?.issues.map((issue) => issue.path.join(".")) ?? [];
 
 /** A copy without the fields cuewise-be added for follow-ups, as an older backend would send it. */
 const withoutQuestionKind = (value: object) =>
-  Object.fromEntries(Object.entries(value).filter(([key]) => key !== "question_kind" && key !== "main_number"));
+  Object.fromEntries(
+    Object.entries(value).filter(
+      ([key]) => key !== "question_kind" && key !== "main_number",
+    ),
+  );
 
 const SESSION_ID = "0b7c2f4e-5d1a-4c3b-9e8f-1a2b3c4d5e6f";
 const QUESTION_ID = "6f5e4d3c-2b1a-4f9e-8d7c-6b5a4f3e2d1c";
@@ -81,49 +106,81 @@ describe("startInterviewFormSchema", () => {
   });
 
   it("rejects a role the backend doesn't know", () => {
-    expect(issuesFor(startInterviewFormSchema.safeParse({ ...valid, role: "sre" }))).toEqual(["role"]);
+    expect(
+      issuesFor(startInterviewFormSchema.safeParse({ ...valid, role: "sre" })),
+    ).toEqual(["role"]);
   });
 
   it.each(["designer", "qa", "devops"])("accepts the %s role", (role) => {
-    expect(startInterviewFormSchema.safeParse({ ...valid, role }).success).toBe(true);
+    expect(startInterviewFormSchema.safeParse({ ...valid, role }).success).toBe(
+      true,
+    );
   });
 
   it("has a label for every role the setup form offers", () => {
     expect(ROLE_OPTIONS.map((option) => option.value)).toEqual(ROLES);
-    expect(ROLE_OPTIONS.every((option) => option.label.trim() !== "")).toBe(true);
-    expect(ROLE_LABELS).toMatchObject({ designer: "UI/UX Designer", qa: "QA Engineer", devops: "DevOps Engineer" });
+    expect(ROLE_OPTIONS.every((option) => option.label.trim() !== "")).toBe(
+      true,
+    );
+    expect(ROLE_LABELS).toMatchObject({
+      designer: "UI/UX Designer",
+      qa: "QA Engineer",
+      devops: "DevOps Engineer",
+    });
   });
 
-  it.each([0, 7, 20, 10.5, "10", null])("rejects %j minutes: only 5, 10 or 15 (T1 FR7)", (duration_minutes) => {
-    expect(issuesFor(startInterviewFormSchema.safeParse({ ...valid, duration_minutes }))).toEqual([
-      "duration_minutes",
-    ]);
-  });
+  it.each([0, 7, 20, 10.5, "10", null])(
+    "rejects %j minutes: only 5, 10 or 15 (T1 FR7)",
+    (duration_minutes) => {
+      expect(
+        issuesFor(
+          startInterviewFormSchema.safeParse({ ...valid, duration_minutes }),
+        ),
+      ).toEqual(["duration_minutes"]);
+    },
+  );
 
   it("puts an error on duration_minutes when no length is chosen (T1 FR7)", () => {
-    const withoutMinutes = Object.fromEntries(Object.entries(valid).filter(([key]) => key !== "duration_minutes"));
+    const withoutMinutes = Object.fromEntries(
+      Object.entries(valid).filter(([key]) => key !== "duration_minutes"),
+    );
 
-    expect(issuesFor(startInterviewFormSchema.safeParse(withoutMinutes))).toEqual(["duration_minutes"]);
+    expect(
+      issuesFor(startInterviewFormSchema.safeParse(withoutMinutes)),
+    ).toEqual(["duration_minutes"]);
   });
 
   it.each([5, 10, 15])("accepts %i minutes (T1 FR7)", (duration_minutes) => {
-    expect(startInterviewFormSchema.safeParse({ ...valid, duration_minutes }).success).toBe(true);
+    expect(
+      startInterviewFormSchema.safeParse({ ...valid, duration_minutes })
+        .success,
+    ).toBe(true);
   });
 
   it("never sends a question count: the form's output carries minutes only (T1 FR7)", () => {
-    expect(startInterviewFormSchema.parse({ ...valid, question_count: 3 })).not.toHaveProperty("question_count");
+    expect(
+      startInterviewFormSchema.parse({ ...valid, question_count: 3 }),
+    ).not.toHaveProperty("question_count");
   });
 
   it("rejects a job description over 2000 characters and accepts exactly 2000", () => {
-    const tooLong = startInterviewFormSchema.safeParse({ ...valid, job_description: "a".repeat(2001) });
-    const atLimit = startInterviewFormSchema.safeParse({ ...valid, job_description: "a".repeat(2000) });
+    const tooLong = startInterviewFormSchema.safeParse({
+      ...valid,
+      job_description: "a".repeat(2001),
+    });
+    const atLimit = startInterviewFormSchema.safeParse({
+      ...valid,
+      job_description: "a".repeat(2000),
+    });
 
     expect(issuesFor(tooLong)).toEqual(["job_description"]);
     expect(atLimit.success).toBe(true);
   });
 
   it("outputs exactly the request body, dropping a blank job description", () => {
-    expect(startInterviewFormSchema.parse({ ...valid, job_description: "   " })).toEqual({
+    expect(
+      startInterviewFormSchema.parse({ ...valid, job_description: "   " }),
+    ).toEqual({
       role: "backend",
       level: "junior",
       interview_type: "mixed",
@@ -134,21 +191,36 @@ describe("startInterviewFormSchema", () => {
 
   it("sends use_profile as a real boolean: false by default, true when switched on (AC11, EC15, EC16)", () => {
     expect(startInterviewFormSchema.parse(valid).use_profile).toBe(false);
-    expect(startInterviewFormSchema.parse({ ...valid, use_profile: true }).use_profile).toBe(true);
+    expect(
+      startInterviewFormSchema.parse({ ...valid, use_profile: true })
+        .use_profile,
+    ).toBe(true);
   });
 
-  it.each(["true", 1, null])("rejects a use_profile of %j: cuewise-be only takes a real boolean (AC11)", (use_profile) => {
-    expect(issuesFor(startInterviewFormSchema.safeParse({ ...valid, use_profile }))).toEqual(["use_profile"]);
-  });
+  it.each(["true", 1, null])(
+    "rejects a use_profile of %j: cuewise-be only takes a real boolean (AC11)",
+    (use_profile) => {
+      expect(
+        issuesFor(
+          startInterviewFormSchema.safeParse({ ...valid, use_profile }),
+        ),
+      ).toEqual(["use_profile"]);
+    },
+  );
 
   it("trims a job description that has text", () => {
-    expect(startInterviewFormSchema.parse({ ...valid, job_description: "  Go and Postgres  " }).job_description).toBe(
-      "Go and Postgres",
-    );
+    expect(
+      startInterviewFormSchema.parse({
+        ...valid,
+        job_description: "  Go and Postgres  ",
+      }).job_description,
+    ).toBe("Go and Postgres");
   });
 
   it("strips keys the backend would reject", () => {
-    expect(startInterviewFormSchema.parse({ ...valid, status: "in_progress" })).not.toHaveProperty("status");
+    expect(
+      startInterviewFormSchema.parse({ ...valid, status: "in_progress" }),
+    ).not.toHaveProperty("status");
   });
 });
 
@@ -157,26 +229,44 @@ describe("customInterviewFormSchema (C2 FR2 to FR5)", () => {
     role: "backend",
     level: "junior",
     interview_type: "behavioral",
-    questions: "1. Tell me about yourself\n- Why this role?\n\nHow do you handle conflict?",
+    questions:
+      "1. Tell me about yourself\n- Why this role?\n\nHow do you handle conflict?",
   };
-  const withQuestions = (questions: string) => customInterviewFormSchema.safeParse({ ...valid, questions });
-  const lines = (count: number, text = "Question") => Array.from({ length: count }, () => text).join("\n");
+  const withQuestions = (questions: string) =>
+    customInterviewFormSchema.safeParse({ ...valid, questions });
+  const lines = (count: number, text = "Question") =>
+    Array.from({ length: count }, () => text).join("\n");
 
   it("outputs exactly role, level, interview_type and the cleaned questions (AC2)", () => {
-    expect(customInterviewFormSchema.parse({ ...valid, job_description: "ignored", use_profile: true })).toEqual({
+    expect(
+      customInterviewFormSchema.parse({
+        ...valid,
+        job_description: "ignored",
+        use_profile: true,
+      }),
+    ).toEqual({
       role: "backend",
       level: "junior",
       interview_type: "behavioral",
-      questions: ["Tell me about yourself", "Why this role?", "How do you handle conflict?"],
+      questions: [
+        "Tell me about yourself",
+        "Why this role?",
+        "How do you handle conflict?",
+      ],
     });
   });
 
-  it.each(["", "   \n\n ", "1.\n-\n•"])("asks for at least one question when %j is pasted (EC1)", (questions) => {
-    const result = withQuestions(questions);
+  it.each(["", "   \n\n ", "1.\n-\n•"])(
+    "asks for at least one question when %j is pasted (EC1)",
+    (questions) => {
+      const result = withQuestions(questions);
 
-    expect(issuesFor(result)).toEqual(["questions"]);
-    expect(result.error?.issues[0].message).toBe("Add at least one question.");
-  });
+      expect(issuesFor(result)).toEqual(["questions"]);
+      expect(result.error?.issues[0].message).toBe(
+        "Add at least one question.",
+      );
+    },
+  );
 
   it("accepts 10 questions and refuses 11 (EC2)", () => {
     expect(withQuestions(lines(10)).success).toBe(true);
@@ -190,7 +280,9 @@ describe("customInterviewFormSchema (C2 FR2 to FR5)", () => {
     expect(withQuestions(`Short\n${"a".repeat(500)}`).success).toBe(true);
     const result = withQuestions(`Short\nShort\n${"a".repeat(501)}`);
 
-    expect(result.error?.issues[0].message).toBe("Question 3 is over 500 characters.");
+    expect(result.error?.issues[0].message).toBe(
+      "Question 3 is over 500 characters.",
+    );
   });
 
   it("counts characters like the backend, so an emoji is one (EC3)", () => {
@@ -201,24 +293,38 @@ describe("customInterviewFormSchema (C2 FR2 to FR5)", () => {
   it("refuses a NUL character and names the position (EC4)", () => {
     const result = withQuestions("Fine\nBad \u0000 one");
 
-    expect(result.error?.issues[0].message).toBe("Question 2 has a character that can't be used.");
+    expect(result.error?.issues[0].message).toBe(
+      "Question 2 has a character that can't be used.",
+    );
   });
 
   it("never puts a question's text in an error message (privacy)", () => {
     const secret = "my secret question ".repeat(40);
-    const messages = withQuestions(secret).error?.issues.map((issue) => issue.message) ?? [];
+    const messages =
+      withQuestions(secret).error?.issues.map((issue) => issue.message) ?? [];
 
     expect(messages.join(" ")).not.toContain("secret");
   });
 
-  it.each(["mixed", undefined, "other"])("refuses the style %j (EC12)", (interview_type) => {
-    expect(issuesFor(customInterviewFormSchema.safeParse({ ...valid, interview_type }))).toEqual(["interview_type"]);
-  });
+  it.each(["mixed", undefined, "other"])(
+    "refuses the style %j (EC12)",
+    (interview_type) => {
+      expect(
+        issuesFor(
+          customInterviewFormSchema.safeParse({ ...valid, interview_type }),
+        ),
+      ).toEqual(["interview_type"]);
+    },
+  );
 
   it.each(["role", "level"])("refuses a missing %s (EC12)", (field) => {
-    const body = Object.fromEntries(Object.entries(valid).filter(([key]) => key !== field));
+    const body = Object.fromEntries(
+      Object.entries(valid).filter(([key]) => key !== field),
+    );
 
-    expect(issuesFor(customInterviewFormSchema.safeParse(body))).toEqual([field]);
+    expect(issuesFor(customInterviewFormSchema.safeParse(body))).toEqual([
+      field,
+    ]);
   });
 });
 
@@ -252,47 +358,78 @@ describe("interviewSchema", () => {
   });
 
   it("reads the mode of a custom interview (C2 FR8)", () => {
-    const custom = { ...response, session: { ...response.session, mode: "custom" } };
+    const custom = {
+      ...response,
+      session: { ...response.session, mode: "custom" },
+    };
 
     expect(interviewSchema.parse(custom).session.mode).toBe("custom");
   });
 
   it("refuses a session without mode or with an unknown one (C2 FR8, EC27)", () => {
-    const session = Object.fromEntries(Object.entries(response.session).filter(([key]) => key !== "mode"));
+    const session = Object.fromEntries(
+      Object.entries(response.session).filter(([key]) => key !== "mode"),
+    );
 
-    expect(issuesFor(interviewSchema.safeParse({ ...response, session }))).toEqual(["session.mode"]);
     expect(
-      issuesFor(interviewSchema.safeParse({ ...response, session: { ...response.session, mode: "mixed" } })),
+      issuesFor(interviewSchema.safeParse({ ...response, session })),
+    ).toEqual(["session.mode"]);
+    expect(
+      issuesFor(
+        interviewSchema.safeParse({
+          ...response,
+          session: { ...response.session, mode: "mixed" },
+        }),
+      ),
     ).toEqual(["session.mode"]);
   });
 
   it("keeps the minutes of a time-based interview (T1 FR6)", () => {
-    const timed = { ...response, session: { ...response.session, question_count: 6, duration_minutes: 10 } };
+    const timed = {
+      ...response,
+      session: { ...response.session, question_count: 6, duration_minutes: 10 },
+    };
 
     expect(interviewSchema.parse(timed).session.duration_minutes).toBe(10);
   });
 
   it("refuses a session that leaves duration_minutes out: null is how the backend says no minutes (T1 EC8)", () => {
-    const session = Object.fromEntries(Object.entries(response.session).filter(([key]) => key !== "duration_minutes"));
+    const session = Object.fromEntries(
+      Object.entries(response.session).filter(
+        ([key]) => key !== "duration_minutes",
+      ),
+    );
 
-    expect(interviewSchema.safeParse({ ...response, session }).success).toBe(false);
+    expect(interviewSchema.safeParse({ ...response, session }).success).toBe(
+      false,
+    );
   });
 
   it("reads whether the interview uses the résumé (AC13, EC15)", () => {
-    const resumeAware = { ...response, session: { ...response.session, use_profile: true } };
+    const resumeAware = {
+      ...response,
+      session: { ...response.session, use_profile: true },
+    };
     expect(interviewSchema.parse(resumeAware).session.use_profile).toBe(true);
   });
 
   it("rejects a session without use_profile: cuewise-be always sends it", () => {
     const { use_profile: _omitted, ...session } = response.session;
     void _omitted;
-    expect(interviewSchema.safeParse({ ...response, session }).success).toBe(false);
+    expect(interviewSchema.safeParse({ ...response, session }).success).toBe(
+      false,
+    );
   });
 
   it("parses a follow-up as the current question", () => {
     const followUp = {
       ...response,
-      current_question: { ...response.current_question, position: 2, question_kind: "follow_up", main_number: 1 },
+      current_question: {
+        ...response.current_question,
+        position: 2,
+        question_kind: "follow_up",
+        main_number: 1,
+      },
     };
 
     expect(interviewSchema.parse(followUp)).toEqual(followUp);
@@ -301,7 +438,11 @@ describe("interviewSchema", () => {
   it("rejects a question without question_kind or main_number (no silent defaults)", () => {
     const bare = withoutQuestionKind(response.current_question);
 
-    expect(issuesFor(interviewSchema.safeParse({ ...response, current_question: bare })).sort()).toEqual([
+    expect(
+      issuesFor(
+        interviewSchema.safeParse({ ...response, current_question: bare }),
+      ).sort(),
+    ).toEqual([
       "current_question.main_number",
       "current_question.question_kind",
     ]);
@@ -310,7 +451,10 @@ describe("interviewSchema", () => {
   it("rejects a question kind the backend doesn't send", () => {
     const result = interviewSchema.safeParse({
       ...response,
-      current_question: { ...response.current_question, question_kind: "probe" },
+      current_question: {
+        ...response.current_question,
+        question_kind: "probe",
+      },
     });
 
     expect(issuesFor(result)).toEqual(["current_question.question_kind"]);
@@ -326,7 +470,10 @@ describe("interviewSchema", () => {
   });
 
   it("parses a completed interview, which has no current question", () => {
-    const completed = { session: { ...response.session, status: "completed" }, current_question: null };
+    const completed = {
+      session: { ...response.session, status: "completed" },
+      current_question: null,
+    };
 
     expect(interviewSchema.parse(completed)).toEqual(completed);
   });
@@ -334,27 +481,53 @@ describe("interviewSchema", () => {
 
 describe("answerRequestSchema", () => {
   it("outputs exactly the POST /messages body with the answer trimmed", () => {
-    expect(answerRequestSchema.parse({ question_id: QUESTION_ID, answer: "  I would use a queue.  ", extra: 1 })).toEqual({
+    expect(
+      answerRequestSchema.parse({
+        question_id: QUESTION_ID,
+        answer: "  I would use a queue.  ",
+        extra: 1,
+      }),
+    ).toEqual({
       question_id: QUESTION_ID,
       answer: "I would use a queue.",
     });
   });
 
-  it.each(["", "   ", "a".repeat(2001)])("rejects an answer the backend would reject (%#)", (answer) => {
-    expect(issuesFor(answerRequestSchema.safeParse({ question_id: QUESTION_ID, answer }))).toEqual(["answer"]);
-  });
+  it.each(["", "   ", "a".repeat(2001)])(
+    "rejects an answer the backend would reject (%#)",
+    (answer) => {
+      expect(
+        issuesFor(
+          answerRequestSchema.safeParse({ question_id: QUESTION_ID, answer }),
+        ),
+      ).toEqual(["answer"]);
+    },
+  );
 
   it("says why an empty or too-long answer can't be sent", () => {
     const messages = (answer: string) =>
-      answerRequestSchema.safeParse({ question_id: QUESTION_ID, answer }).error?.issues.map((issue) => issue.message);
+      answerRequestSchema
+        .safeParse({ question_id: QUESTION_ID, answer })
+        .error?.issues.map((issue) => issue.message);
 
     expect(messages("   ")).toEqual(["Record an answer first"]);
-    expect(messages("a".repeat(2001))).toEqual(["Keep it under 2000 characters"]);
+    expect(messages("a".repeat(2001))).toEqual([
+      "Keep it under 2000 characters",
+    ]);
   });
 
   it("accepts a 2000-character answer and rejects a non-UUID question id", () => {
-    expect(answerRequestSchema.safeParse({ question_id: QUESTION_ID, answer: "a".repeat(2000) }).success).toBe(true);
-    expect(issuesFor(answerRequestSchema.safeParse({ question_id: "q1", answer: "Yes" }))).toEqual(["question_id"]);
+    expect(
+      answerRequestSchema.safeParse({
+        question_id: QUESTION_ID,
+        answer: "a".repeat(2000),
+      }).success,
+    ).toBe(true);
+    expect(
+      issuesFor(
+        answerRequestSchema.safeParse({ question_id: "q1", answer: "Yes" }),
+      ),
+    ).toEqual(["question_id"]);
   });
 });
 
@@ -372,7 +545,10 @@ describe("answerResponseSchema", () => {
     status: "in_progress",
     created_at: "2026-10-28T09:00:00Z",
   };
-  const reaction ={ id: "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5b", text: "Thanks, that gives me a clear picture." };
+  const reaction = {
+    id: "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5b",
+    text: "Thanks, that gives me a clear picture.",
+  };
 
   it("parses a mid-interview answer with the next question", () => {
     const response = {
@@ -392,17 +568,31 @@ describe("answerResponseSchema", () => {
   });
 
   it("parses the final answer: completed session and no next question", () => {
-    const response = { session: { ...session, status: "completed" }, reaction, current_question: null };
+    const response = {
+      session: { ...session, status: "completed" },
+      reaction,
+      current_question: null,
+    };
 
     expect(answerResponseSchema.parse(response)).toEqual(response);
   });
 
   it("rejects a response without a reaction", () => {
-    expect(issuesFor(answerResponseSchema.safeParse({ session, current_question: null }))).toEqual(["reaction"]);
+    expect(
+      issuesFor(
+        answerResponseSchema.safeParse({ session, current_question: null }),
+      ),
+    ).toEqual(["reaction"]);
   });
 
   it("accepts a null reaction (cuewise-be sends none when the next question is a follow-up)", () => {
-    expect(answerResponseSchema.safeParse({ session, reaction: null, current_question: null }).success).toBe(true);
+    expect(
+      answerResponseSchema.safeParse({
+        session,
+        reaction: null,
+        current_question: null,
+      }).success,
+    ).toBe(true);
   });
 
   it("parses a follow-up turn: no reaction, a follow-up of the same main question next", () => {
@@ -455,7 +645,13 @@ describe("transcriptSchema", () => {
     question_kind: "main",
     main_number: 1,
   };
-  const reaction = { ...answer, id: reactionId, role: "interviewer", kind: "reaction", text: "Thanks for sharing that." };
+  const reaction = {
+    ...answer,
+    id: reactionId,
+    role: "interviewer",
+    kind: "reaction",
+    text: "Thanks for sharing that.",
+  };
 
   it("parses GET /interviews/{id}/messages: a question, its answer and the reaction", () => {
     const payload = { items: [question, answer, reaction] };
@@ -464,16 +660,35 @@ describe("transcriptSchema", () => {
   });
 
   it("parses a question with no created_at (cuewise-be stores questions when the interview starts)", () => {
-    expect(transcriptSchema.safeParse({ items: [{ ...question, created_at: null }] }).success).toBe(true);
+    expect(
+      transcriptSchema.safeParse({ items: [{ ...question, created_at: null }] })
+        .success,
+    ).toBe(true);
   });
 
   it("rejects a kind or role the backend doesn't send", () => {
-    expect(issuesFor(transcriptSchema.safeParse({ items: [{ ...answer, kind: "feedback" }] }))).toEqual(["items.0.kind"]);
-    expect(issuesFor(transcriptSchema.safeParse({ items: [{ ...answer, role: "system" }] }))).toEqual(["items.0.role"]);
+    expect(
+      issuesFor(
+        transcriptSchema.safeParse({
+          items: [{ ...answer, kind: "feedback" }],
+        }),
+      ),
+    ).toEqual(["items.0.kind"]);
+    expect(
+      issuesFor(
+        transcriptSchema.safeParse({ items: [{ ...answer, role: "system" }] }),
+      ),
+    ).toEqual(["items.0.role"]);
   });
 
   it("parses a follow-up thread: main question and answer with no reaction, then the follow-up", () => {
-    const followUp = { ...question, id: answerId, question_id: answerId, position: 2, question_kind: "follow_up" };
+    const followUp = {
+      ...question,
+      id: answerId,
+      question_id: answerId,
+      position: 2,
+      question_kind: "follow_up",
+    };
     const payload = { items: [question, answer, followUp] };
 
     expect(transcriptSchema.parse(payload)).toEqual(payload);
@@ -482,13 +697,16 @@ describe("transcriptSchema", () => {
   it("rejects an item without question_kind or main_number, or with an unknown question kind", () => {
     const bare = withoutQuestionKind(answer);
 
-    expect(issuesFor(transcriptSchema.safeParse({ items: [bare] })).sort()).toEqual([
-      "items.0.main_number",
-      "items.0.question_kind",
-    ]);
-    expect(issuesFor(transcriptSchema.safeParse({ items: [{ ...answer, question_kind: "probe" }] }))).toEqual([
-      "items.0.question_kind",
-    ]);
+    expect(
+      issuesFor(transcriptSchema.safeParse({ items: [bare] })).sort(),
+    ).toEqual(["items.0.main_number", "items.0.question_kind"]);
+    expect(
+      issuesFor(
+        transcriptSchema.safeParse({
+          items: [{ ...answer, question_kind: "probe" }],
+        }),
+      ),
+    ).toEqual(["items.0.question_kind"]);
   });
 
   it("rejects a response without items", () => {
@@ -498,60 +716,101 @@ describe("transcriptSchema", () => {
 
 describe("transcriptionResponseSchema", () => {
   it("accepts the transcript text (voice AC14)", () => {
-    expect(transcriptionResponseSchema.parse({ text: "I would add an index." })).toEqual({
+    expect(
+      transcriptionResponseSchema.parse({ text: "I would add an index." }),
+    ).toEqual({
       text: "I would add an index.",
     });
   });
 
   it.each([[{}], [{ text: null }], [{ text: 42 }]])("rejects %j", (body) => {
-    expect(issuesFor(transcriptionResponseSchema.safeParse(body))).toEqual(["text"]);
+    expect(issuesFor(transcriptionResponseSchema.safeParse(body))).toEqual([
+      "text",
+    ]);
   });
 
   it("drops unknown keys", () => {
-    expect(transcriptionResponseSchema.parse({ text: "ok", model: "nova-3" })).toEqual({ text: "ok" });
+    expect(
+      transcriptionResponseSchema.parse({ text: "ok", model: "nova-3" }),
+    ).toEqual({ text: "ok" });
   });
 });
 
 describe("interviewListSchema", () => {
-  const page = { items: [interviewListItem(), interviewListItem({ status: "abandoned" })], total: 12, limit: 10, offset: 0 };
+  const page = {
+    items: [interviewListItem(), interviewListItem({ status: "abandoned" })],
+    total: 12,
+    limit: 10,
+    offset: 0,
+  };
 
   it("accepts a page of GET /interviews (history AC2)", () => {
     expect(interviewListSchema.parse(page)).toEqual(page);
   });
 
   it("accepts an empty page", () => {
-    expect(interviewListSchema.parse({ items: [], total: 0, limit: 10, offset: 0 }).items).toEqual([]);
+    expect(
+      interviewListSchema.parse({ items: [], total: 0, limit: 10, offset: 0 })
+        .items,
+    ).toEqual([]);
   });
 
   it("rejects an unknown status rather than rendering it (history EC10)", () => {
-    const body = { ...page, items: [interviewListItem({ status: "paused" as never })] };
+    const body = {
+      ...page,
+      items: [interviewListItem({ status: "paused" as never })],
+    };
 
-    expect(issuesFor(interviewListSchema.safeParse(body))).toEqual(["items.0.status"]);
+    expect(issuesFor(interviewListSchema.safeParse(body))).toEqual([
+      "items.0.status",
+    ]);
   });
 
-  it.each(["total", "items"])("rejects a page without %s (history EC10)", (field) => {
-    const body = Object.fromEntries(Object.entries(page).filter(([key]) => key !== field));
+  it.each(["total", "items"])(
+    "rejects a page without %s (history EC10)",
+    (field) => {
+      const body = Object.fromEntries(
+        Object.entries(page).filter(([key]) => key !== field),
+      );
 
-    expect(issuesFor(interviewListSchema.safeParse(body))).toEqual([field]);
-  });
+      expect(issuesFor(interviewListSchema.safeParse(body))).toEqual([field]);
+    },
+  );
 
   it("reads the mode of each row and refuses a row without it (C2 FR8, EC27)", () => {
-    const row = Object.fromEntries(Object.entries(interviewListItem()).filter(([key]) => key !== "mode"));
-
-    expect(interviewListSchema.parse({ ...page, items: [interviewListItem({ mode: "custom" })] }).items[0].mode).toBe(
-      "custom",
+    const row = Object.fromEntries(
+      Object.entries(interviewListItem()).filter(([key]) => key !== "mode"),
     );
-    expect(issuesFor(interviewListSchema.safeParse({ ...page, items: [row] }))).toEqual(["items.0.mode"]);
+
+    expect(
+      interviewListSchema.parse({
+        ...page,
+        items: [interviewListItem({ mode: "custom" })],
+      }).items[0].mode,
+    ).toBe("custom");
+    expect(
+      issuesFor(interviewListSchema.safeParse({ ...page, items: [row] })),
+    ).toEqual(["items.0.mode"]);
   });
 
   it("rejects a row without answered_count", () => {
-    const row = Object.fromEntries(Object.entries(interviewListItem()).filter(([key]) => key !== "answered_count"));
+    const row = Object.fromEntries(
+      Object.entries(interviewListItem()).filter(
+        ([key]) => key !== "answered_count",
+      ),
+    );
 
-    expect(issuesFor(interviewListSchema.safeParse({ ...page, items: [row] }))).toEqual(["items.0.answered_count"]);
+    expect(
+      issuesFor(interviewListSchema.safeParse({ ...page, items: [row] })),
+    ).toEqual(["items.0.answered_count"]);
   });
 
   it("accepts the timestamps cuewise-be sends and rejects one that isn't a date (history EC10)", () => {
-    const at = (created_at: string) => interviewListSchema.safeParse({ ...page, items: [interviewListItem({ created_at })] });
+    const at = (created_at: string) =>
+      interviewListSchema.safeParse({
+        ...page,
+        items: [interviewListItem({ created_at })],
+      });
 
     expect(at("2026-11-04T18:39:33.167367Z").success).toBe(true);
     expect(at("2026-11-04T18:39:33.167367+00:00").success).toBe(true);
@@ -568,39 +827,94 @@ describe("feedbackSchema (GET and POST /interviews/{id}/feedback)", () => {
   });
 
   it("parses the not-enough-answers result: no overall, no questions (EC19)", () => {
-    const insufficient = feedback({ enough_evidence: false, overall: null, questions: [], strengths: [], improvements: [], next_steps: [] });
+    const insufficient = feedback({
+      enough_evidence: false,
+      overall: null,
+      questions: [],
+      strengths: [],
+      improvements: [],
+      next_steps: [],
+    });
 
     expect(feedbackSchema.safeParse(insufficient).success).toBe(true);
   });
 
-  it.each(["generating", "failed"] as const)("parses a %s row with nothing in it yet", (status) => {
-    expect(feedbackSchema.safeParse(emptyFeedback(status)).success).toBe(true);
-  });
+  it.each(["generating", "failed"] as const)(
+    "parses a %s row with nothing in it yet",
+    (status) => {
+      expect(feedbackSchema.safeParse(emptyFeedback(status)).success).toBe(
+        true,
+      );
+    },
+  );
 
   it("accepts a question that only has its own category's four criteria (EC23)", () => {
-    const technical = withQuestion({ category: "technical", scores: { correctness: 5, depth: 1, trade_offs: 2, clarity: 3 } });
+    const technical = withQuestion({
+      category: "technical",
+      scores: { correctness: 5, depth: 1, trade_offs: 2, clarity: 3 },
+    });
 
     expect(feedbackSchema.safeParse(technical).success).toBe(true);
   });
 
   it("accepts a question with no note and no evidence (EC21, EC22)", () => {
-    expect(feedbackSchema.safeParse(withQuestion({ note: null, evidence: [] })).success).toBe(true);
+    expect(
+      feedbackSchema.safeParse(withQuestion({ note: null, evidence: [] }))
+        .success,
+    ).toBe(true);
+  });
+
+  it("accepts the criteria of typed questions in scores and evidence (AF2, EC14)", () => {
+    const hypothetical = withQuestion({
+      scores: { structure: 4, judgment: 5, trade_offs: 3, clarity: 4 },
+      evidence: [
+        {
+          criterion: "judgment",
+          quote: "I would roll back first",
+          reason: "Safe first step",
+        },
+      ],
+    });
+    const opinion = withQuestion({
+      scores: { structure: 3, reasoning: 4, example: 2, clarity: 4 },
+    });
+
+    expect(feedbackSchema.safeParse(hypothetical).success).toBe(true);
+    expect(feedbackSchema.safeParse(opinion).success).toBe(true);
   });
 
   it("rejects an unknown criterion in the scores or the evidence (EC20)", () => {
-    const inScores = withQuestion({ scores: { structure: 3, charisma: 4 } as never });
-    const inEvidence = withQuestion({ evidence: [{ criterion: "charisma" as never, quote: "I set up the meeting myself", reason: "x" }] });
+    const inScores = withQuestion({
+      scores: { structure: 3, charisma: 4 } as never,
+    });
+    const inEvidence = withQuestion({
+      evidence: [
+        {
+          criterion: "charisma" as never,
+          quote: "I set up the meeting myself",
+          reason: "x",
+        },
+      ],
+    });
 
     expect(feedbackSchema.safeParse(inScores).success).toBe(false);
     expect(feedbackSchema.safeParse(inEvidence).success).toBe(false);
   });
 
   it.each([0, 6, 3.5])("rejects the score %s (EC20)", (score) => {
-    expect(feedbackSchema.safeParse(withQuestion({ scores: { structure: score } })).success).toBe(false);
+    expect(
+      feedbackSchema.safeParse(withQuestion({ scores: { structure: score } }))
+        .success,
+    ).toBe(false);
   });
 
   it("rejects an unknown status or category (EC20)", () => {
-    expect(feedbackSchema.safeParse(feedback({ status: "queued" as never })).success).toBe(false);
-    expect(feedbackSchema.safeParse(withQuestion({ category: "design" as never })).success).toBe(false);
+    expect(
+      feedbackSchema.safeParse(feedback({ status: "queued" as never })).success,
+    ).toBe(false);
+    expect(
+      feedbackSchema.safeParse(withQuestion({ category: "design" as never }))
+        .success,
+    ).toBe(false);
   });
 });

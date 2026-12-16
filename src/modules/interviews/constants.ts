@@ -1,16 +1,33 @@
-import type { InterviewListParams, MicCheck, RoomPhase } from "./types/interviews.types";
+import type {
+  InterviewListParams,
+  MicCheck,
+  RoomPhase,
+} from "./types/interviews.types";
 
 export const INTERVIEWS_ROUTE = "/interviews";
 export const HISTORY_ROUTE = "/history";
 
 // Mirrors cuewise-be app/modules/interviews/interviews_constants.py; keep both in step.
-export const ROLES = ["frontend", "backend", "fullstack", "mobile", "data", "designer", "qa", "devops"] as const;
+export const ROLES = [
+  "frontend",
+  "backend",
+  "fullstack",
+  "mobile",
+  "data",
+  "designer",
+  "qa",
+  "devops",
+] as const;
 export const LEVELS = ["intern", "junior", "mid", "senior"] as const;
 export const INTERVIEW_TYPES = ["technical", "behavioral", "mixed"] as const;
 export const QUESTION_CATEGORIES = ["technical", "behavioral"] as const;
 /** A main question counts toward `question_count`; a follow-up digs into the answer to its main question. */
 export const QUESTION_KINDS = ["main", "follow_up"] as const;
-export const SESSION_STATUSES = ["in_progress", "abandoned", "completed"] as const;
+export const SESSION_STATUSES = [
+  "in_progress",
+  "abandoned",
+  "completed",
+] as const;
 /** How an interview was made: from generated questions, or from the candidate's own (cuewise-be `InterviewMode`; keep in step). */
 export const INTERVIEW_MODES = ["generated", "custom"] as const;
 export const CUSTOM_MODE_LABEL = "Custom";
@@ -24,9 +41,13 @@ export const JOB_DESCRIPTION_MAX_LENGTH = 2000;
 export const ANSWER_MAX_LENGTH = 2000;
 
 /** cuewise-be's 409 codes for an answer to a question that is no longer current: the screen resyncs with GET. */
-export const RESYNC_ERROR_CODES = ["QUESTION_NOT_CURRENT", "SESSION_NOT_IN_PROGRESS"] as const;
+export const RESYNC_ERROR_CODES = [
+  "QUESTION_NOT_CURRENT",
+  "SESSION_NOT_IN_PROGRESS",
+] as const;
 
-export const RESYNC_MESSAGE = "This question was already answered. Showing where you are now.";
+export const RESYNC_MESSAGE =
+  "This question was already answered. Showing where you are now.";
 
 /** Shown while the interviewer replies; one is picked at random per answer. Neutral: never hints at quality. */
 export const INTERVIEWER_THINKING_LABELS = [
@@ -71,18 +92,25 @@ export const SPEECH_FORWARD_TIMEOUT_MS = 12_000;
 export const SPEECH_TIMEOUT_MS = 15_000;
 
 /** Interviewer voice problems (the spec's messages). The line itself is always in the transcript, so none is fatal. */
-export const SPEECH_UNAVAILABLE_MESSAGE = "Couldn't play the interviewer's voice. The question is in the transcript.";
-export const SPEECH_RATE_LIMITED_MESSAGE = "Too many replays. Wait a moment and try again.";
+export const SPEECH_UNAVAILABLE_MESSAGE =
+  "Couldn't play the interviewer's voice. The question is in the transcript.";
+export const SPEECH_RATE_LIMITED_MESSAGE =
+  "Too many replays. Wait a moment and try again.";
 /** The browser refused automatic playback (iOS without a fresh tap): a quiet hint, never an error toast (EC24). */
 export const SPEECH_BLOCKED_HINT = "Tap replay to hear the question.";
 /** Answer pressed without a usable microphone (EC1): the room still works, the candidate just can't answer yet. */
 export const MIC_REQUIRED_MESSAGE =
   "Microphone access is blocked. Allow it in your browser settings to answer. You can still join and hear the questions.";
 /** The lobby's other microphone problems: none of them blocks joining (EC1). */
-export const MIC_UNAVAILABLE_MESSAGE = "Couldn't start the microphone. You can still join and hear the questions.";
-export const MIC_UNSUPPORTED_MESSAGE = "This browser can't record audio. You can still join and hear the questions.";
+export const MIC_UNAVAILABLE_MESSAGE =
+  "Couldn't start the microphone. You can still join and hear the questions.";
+export const MIC_UNSUPPORTED_MESSAGE =
+  "This browser can't record audio. You can still join and hear the questions.";
 /** The lobby's microphone problems, and why Answer is disabled in the room (EC1). */
-export const MIC_CHECK_MESSAGES: Record<Exclude<MicCheck, "checking" | "ready">, string> = {
+export const MIC_CHECK_MESSAGES: Record<
+  Exclude<MicCheck, "checking" | "ready">,
+  string
+> = {
   denied: MIC_REQUIRED_MESSAGE,
   "no-device": MIC_UNAVAILABLE_MESSAGE,
   failed: MIC_UNAVAILABLE_MESSAGE,
@@ -105,18 +133,25 @@ export const LIVE_AGENT_WAIT_MS = 45_000;
 export const LIVE_TOKEN_MESSAGES = {
   notFound: "We couldn't find this interview.",
   notInProgress: "This interview is no longer in progress.",
-  unavailable: "Live voice isn't available right now. You can still join with Join now.",
+  unavailable:
+    "Live voice isn't available right now. You can still join with Join now.",
 } as const;
-export const liveRateLimitedMessage = (seconds: number) => `Too many attempts. Try again in ${seconds} s.`;
+export const liveRateLimitedMessage = (seconds: number) =>
+  `Too many attempts. Try again in ${seconds} s.`;
 
 export const LIVE_JOIN_LABEL = "Join live";
-export const LIVE_HEADPHONES_NOTE = "Headphones required: the interviewer can hear your speakers.";
+export const LIVE_HEADPHONES_NOTE =
+  "Headphones required: the interviewer can hear your speakers.";
 export const LIVE_CAPTIONS_LABEL = "Captions";
 /** The live call's microphone toggle (pressed = muted), next to `CONTROL_LABELS.mute` for the interviewer. */
 export const LIVE_MIC_LABEL = "Mute microphone";
 /** The transcript panel before the interviewer has said anything (EC9). */
-export const LIVE_CAPTIONS_EMPTY = "Captions appear here once the interviewer starts.";
-export const LIVE_CAPTION_SPEAKERS = { you: "You", interviewer: "Interviewer" } as const;
+export const LIVE_CAPTIONS_EMPTY =
+  "Captions appear here once the interviewer starts.";
+export const LIVE_CAPTION_SPEAKERS = {
+  you: "You",
+  interviewer: "Interviewer",
+} as const;
 
 /** The call screen's status line while a call is being set up or running (agent states come from LiveKit). */
 export const LIVE_STATUS_LABELS = {
@@ -136,14 +171,18 @@ export const LIVE_AGENT_JOINED_LABEL = "The interviewer has joined";
 /** A call that ended on its own (EC8, EC9, EC11, EC16): what happened, and the one action that starts over. */
 export const LIVE_ENDED_COPY = {
   "no-agent": { title: "The interviewer didn't join.", action: "Retry" },
-  "other-tab": { title: "You joined this interview from another tab.", action: "Use this tab" },
+  "other-tab": {
+    title: "You joined this interview from another tab.",
+    action: "Use this tab",
+  },
   dropped: { title: "The call dropped.", action: "Rejoin" },
   "mic-lost": { title: "Your microphone stopped.", action: "Rejoin" },
 } as const;
 export const LIVE_LEAVE_LABEL = "Leave";
 /** U8c3: offered on the "interviewer didn't join" screen; opens the record-and-send room on the same interview. */
 export const LIVE_FALLBACK_LABEL = "Continue with voice answers";
-export const LIVE_FALLBACK_FAILED_MESSAGE = "We couldn't load your interview. Try again.";
+export const LIVE_FALLBACK_FAILED_MESSAGE =
+  "We couldn't load your interview. Try again.";
 export const LIVE_BACK_LABEL = "Back to interview";
 
 /** What the room's one live region announces on each turn change (spec, Accessibility); empty means stay quiet. */
@@ -171,7 +210,8 @@ export const MIC_TEST_SECONDS = 10;
 export const MIC_TEST_LABEL = "Test microphone";
 export const MIC_TEST_LISTENING = "Say something…";
 export const MIC_TEST_HEARD = "We heard you. Your microphone works.";
-export const MIC_TEST_NOT_HEARD = "We couldn't hear you. Check your microphone.";
+export const MIC_TEST_NOT_HEARD =
+  "We couldn't hear you. Check your microphone.";
 /** Said once in the room's status region after 3 s of silence while recording (spec AC4). */
 export const SILENCE_HINT = "We can't hear you. Check your microphone.";
 /** The control bar's names: each icon button's accessible name and its tooltip are the same text (spec AC1). */
@@ -195,8 +235,10 @@ export const ROOM_SHORTCUTS = [
  * cuewise-be's error codes for POST /interviews/{id}/transcriptions (interviews_route + core/errors.py; keep in step),
  * with what the candidate sees for each. Anything else (no response, 503, unknown) shows the unavailable message.
  */
-export const TRANSCRIPTION_UNAVAILABLE_MESSAGE = "Voice answers aren't available right now. You can type your answer.";
-export const RECORDING_FAILED_MESSAGE = "Couldn't process that recording. Try again.";
+export const TRANSCRIPTION_UNAVAILABLE_MESSAGE =
+  "Voice answers aren't available right now. You can type your answer.";
+export const RECORDING_FAILED_MESSAGE =
+  "Couldn't process that recording. Try again.";
 export const TRANSCRIPTION_ERROR_MESSAGES: Record<string, string> = {
   NO_SPEECH: "Didn't catch that. Try again.",
   AUDIO_TOO_LONG: "Recordings are limited to 2 minutes.",
@@ -208,12 +250,14 @@ export const TRANSCRIPTION_ERROR_MESSAGES: Record<string, string> = {
 
 /** Shown for recording problems before anything is uploaded (device problems: `DEVICE_ERROR_MESSAGES` in lib/media). */
 export const EMPTY_RECORDING_MESSAGE = TRANSCRIPTION_ERROR_MESSAGES.NO_SPEECH;
-export const RECORDING_LIMIT_MESSAGE = TRANSCRIPTION_ERROR_MESSAGES.AUDIO_TOO_LONG;
+export const RECORDING_LIMIT_MESSAGE =
+  TRANSCRIPTION_ERROR_MESSAGES.AUDIO_TOO_LONG;
 
 /** A send with no response: the backend may still have saved it, so this never claims the answer was lost. */
 export const UNCONFIRMED_SEND_MESSAGE =
   "We couldn't confirm your answer was sent. Check the conversation before sending again.";
-export const START_TIMEOUT_MESSAGE = "Starting the interview took too long. Please try again.";
+export const START_TIMEOUT_MESSAGE =
+  "Starting the interview took too long. Please try again.";
 /** cuewise-be's 409 codes on POST /interviews that the form treats specially (keep in step: app/core/errors.py). */
 export const START_ERROR_CODES = {
   profileRequired: "PROFILE_REQUIRED",
@@ -225,25 +269,32 @@ export const START_ERROR_CODES = {
 export const JOB_URL_MAX_LENGTH = 2048;
 export const JOB_PASTE_MAX_CHARS = 1_000_000;
 /** cuewise-be error codes (keep in step). Their messages are written for the candidate, so they are shown as-is. */
-export const JOB_URL_ERROR_CODES = ["JOB_URL_UNREACHABLE", "JOB_URL_UNREADABLE"] as const;
+export const JOB_URL_ERROR_CODES = [
+  "JOB_URL_UNREACHABLE",
+  "JOB_URL_UNREADABLE",
+] as const;
 export const JOB_TEXT_ERROR_CODE = "JOB_TEXT_UNREADABLE";
 export const JOB_PASTE_FORMATS = ["html", "text"] as const;
 
-export const JOB_IMPORT_FAILED_MESSAGE = "Couldn't import the job description. Try again or paste it.";
-export const JOB_IMPORT_TRUNCATED_MESSAGE = "Shortened to fit. Review and edit.";
+export const JOB_IMPORT_FAILED_MESSAGE =
+  "Couldn't import the job description. Try again or paste it.";
+export const JOB_IMPORT_TRUNCATED_MESSAGE =
+  "Shortened to fit. Review and edit.";
 export const JOB_IMPORT_REPLACED_MESSAGE = "Job description replaced";
 export const JOB_LINK_LABEL = "Posting link";
 export const JOB_LINK_PLACEHOLDER = "https://…";
 export const JOB_LINK_ACTION_LABEL = "Import";
 export const JOB_LINK_DESCRIPTION =
   "Paste a link to a job posting. If the site doesn't allow it, open the posting, select all, copy, and paste it into the box below.";
-export const JOB_DESCRIPTION_PLACEHOLDER = "Paste the job posting here (you can paste the whole page)";
+export const JOB_DESCRIPTION_PLACEHOLDER =
+  "Paste the job posting here (you can paste the whole page)";
 
 /** The setup form's "Your résumé" card (Slice 8d): the toggle and why it may be unavailable. */
 export const SETUP_RESUME_COPY = {
   toggleLabel: "Use my résumé",
   checking: "Checking for your résumé…",
-  checkFailed: "We couldn't check for your résumé right now. You can still start without it.",
+  checkFailed:
+    "We couldn't check for your résumé right now. You can still start without it.",
   missing: "Upload your résumé first to use this option.",
   uploadLink: "Go to Résumé",
 } as const;
@@ -282,24 +333,52 @@ export const LEVEL_LABELS: Record<(typeof LEVELS)[number], string> = {
   senior: "Senior",
 };
 
-export const INTERVIEW_TYPE_LABELS: Record<(typeof INTERVIEW_TYPES)[number], string> = {
+export const INTERVIEW_TYPE_LABELS: Record<
+  (typeof INTERVIEW_TYPES)[number],
+  string
+> = {
   technical: "Technical",
   behavioral: "Behavioral",
   mixed: "Mixed",
 };
 
-export const ROLE_OPTIONS = ROLES.map((value) => ({ value, label: ROLE_LABELS[value] }));
-export const LEVEL_OPTIONS = LEVELS.map((value) => ({ value, label: LEVEL_LABELS[value] }));
+export const ROLE_OPTIONS = ROLES.map((value) => ({
+  value,
+  label: ROLE_LABELS[value],
+}));
+export const LEVEL_OPTIONS = LEVELS.map((value) => ({
+  value,
+  label: LEVEL_LABELS[value],
+}));
 
 export const INTERVIEW_TYPE_OPTIONS = [
-  { value: "technical", label: "Technical", description: "Concepts, problem solving and system design." },
-  { value: "behavioral", label: "Behavioral", description: "Teamwork, ownership and past experience." },
-  { value: "mixed", label: "Mixed", description: "A balance of both, like most real interviews." },
-] as const satisfies readonly { value: (typeof INTERVIEW_TYPES)[number]; label: string; description: string }[];
+  {
+    value: "technical",
+    label: "Technical",
+    description: "Concepts, problem solving and system design.",
+  },
+  {
+    value: "behavioral",
+    label: "Behavioral",
+    description: "Teamwork, ownership and past experience.",
+  },
+  {
+    value: "mixed",
+    label: "Mixed",
+    description: "A balance of both, like most real interviews.",
+  },
+] as const satisfies readonly {
+  value: (typeof INTERVIEW_TYPES)[number];
+  label: string;
+  description: string;
+}[];
 
 /** The lengths the setup form offers; cuewise-be turns the minutes into a number of main questions (keep in step). */
 export const DURATION_MINUTES = [5, 10, 15] as const;
-export const DURATION_MINUTES_OPTIONS = DURATION_MINUTES.map((value) => ({ value, label: `${value} min` }));
+export const DURATION_MINUTES_OPTIONS = DURATION_MINUTES.map((value) => ({
+  value,
+  label: `${value} min`,
+}));
 
 /** Role and level start unset so the user makes a deliberate choice. The résumé is opt-in for every interview. */
 export const DEFAULT_START_VALUES = {
@@ -320,8 +399,10 @@ export const CUSTOM_QUESTION_MAX_LENGTH = 500;
 
 export const CUSTOM_INTERVIEW_COPY = {
   questionsLabel: "Your questions",
-  questionsDescription: "One question per line. Numbers and bullets at the start of a line are removed.",
-  questionsPlaceholder: "Tell me about yourself\nWhy do you want this role?\nDescribe a project you are proud of",
+  questionsDescription:
+    "One question per line. Numbers and bullets at the start of a line are removed.",
+  questionsPlaceholder:
+    "Tell me about yourself\nWhy do you want this role?\nDescribe a project you are proud of",
   start: "Start custom interview",
   starting: "Starting…",
   /** A 422 on `questions`: cuewise-be's text names a rule or an index, so the form shows one line of its own. */
@@ -329,8 +410,10 @@ export const CUSTOM_INTERVIEW_COPY = {
   errors: {
     none: "Add at least one question.",
     tooMany: `Add at most ${CUSTOM_QUESTIONS_MAX} questions.`,
-    tooLong: (position: number) => `Question ${position} is over ${CUSTOM_QUESTION_MAX_LENGTH} characters.`,
-    badCharacter: (position: number) => `Question ${position} has a character that can't be used.`,
+    tooLong: (position: number) =>
+      `Question ${position} is over ${CUSTOM_QUESTION_MAX_LENGTH} characters.`,
+    badCharacter: (position: number) =>
+      `Question ${position} has a character that can't be used.`,
   },
 } as const;
 
@@ -344,7 +427,13 @@ export const HISTORY_PAGE_SIZE = HISTORY_PAGE_SIZES[0];
  * The columns GET /interviews can sort by (cuewise-be `HistorySortColumn`; keep in step). They are also the response's
  * field names, so they double as the TanStack column ids.
  */
-export const HISTORY_SORT_COLUMNS = ["created_at", "role", "level", "interview_type", "status"] as const;
+export const HISTORY_SORT_COLUMNS = [
+  "created_at",
+  "role",
+  "level",
+  "interview_type",
+  "status",
+] as const;
 export const SORT_DIRECTIONS = ["asc", "desc"] as const;
 
 /** `/history` with no query string: page 1, 10 rows, newest first, every status. Defaults are never written to it. */
@@ -360,7 +449,10 @@ export const HISTORY_DEFAULT_PARAMS = {
   order: (typeof SORT_DIRECTIONS)[number];
 };
 
-export const SESSION_STATUS_LABELS: Record<(typeof SESSION_STATUSES)[number], string> = {
+export const SESSION_STATUS_LABELS: Record<
+  (typeof SESSION_STATUSES)[number],
+  string
+> = {
   in_progress: "In progress",
   completed: "Completed",
   abandoned: "Abandoned",
@@ -371,30 +463,42 @@ export const SESSION_STATUS_BADGE_VARIANTS = {
   in_progress: "default",
   completed: "secondary",
   abandoned: "outline",
-} as const satisfies Record<(typeof SESSION_STATUSES)[number], "default" | "secondary" | "outline">;
+} as const satisfies Record<
+  (typeof SESSION_STATUSES)[number],
+  "default" | "secondary" | "outline"
+>;
 
 /** The status filter: "all" sends no `status` to the backend. */
 export const HISTORY_STATUS_ALL = "all";
 export const HISTORY_STATUS_OPTIONS = [
   { value: HISTORY_STATUS_ALL, label: "All" },
-  ...SESSION_STATUSES.map((value) => ({ value, label: SESSION_STATUS_LABELS[value] })),
+  ...SESSION_STATUSES.map((value) => ({
+    value,
+    label: SESSION_STATUS_LABELS[value],
+  })),
 ] as const;
 
 export const HISTORY_TABLE_LABEL = "Your interviews";
 export const HISTORY_EMPTY_TITLE = "No interviews yet";
-export const HISTORY_EMPTY_DESCRIPTION = "Your interviews show up here once you start one.";
-export const HISTORY_FILTER_EMPTY_DESCRIPTION = "None of your interviews have this status. Show all to see the rest.";
+export const HISTORY_EMPTY_DESCRIPTION =
+  "Your interviews show up here once you start one.";
+export const HISTORY_FILTER_EMPTY_DESCRIPTION =
+  "None of your interviews have this status. Show all to see the rest.";
 export const HISTORY_PAST_END_TITLE = "Nothing on this page";
-export const HISTORY_PAST_END_DESCRIPTION = "This page is past the end of your interviews.";
+export const HISTORY_PAST_END_DESCRIPTION =
+  "This page is past the end of your interviews.";
 export const HISTORY_ERROR_TITLE = "We couldn't load your interviews";
 export const HISTORY_ERROR_DESCRIPTION = "Check your connection and try again.";
-export const HISTORY_REFRESH_ERROR = "Couldn't load this page. Showing the last one loaded.";
+export const HISTORY_REFRESH_ERROR =
+  "Couldn't load this page. Showing the last one loaded.";
 
 // --- Feedback (/interviews/[id]/feedback): cuewise-be's end-of-interview scores, from GET/POST .../feedback ---
 
 /**
- * Mirrors cuewise-be `Criterion`, `CATEGORY_CRITERIA` and `CRITERION_LABELS` (interviews_constants.py); keep in step.
- * An unknown criterion makes the whole response invalid, so a new rubric criterion needs this list updated first.
+ * Mirrors cuewise-be `Criterion`, `CATEGORY_CRITERIA`, `TYPE_CRITERIA` and `CRITERION_LABELS` (interviews_constants.py,
+ * interviews_formats.py); keep in step. An unknown criterion makes the whole response invalid, so a new rubric
+ * criterion needs this list updated first. The order is the display order; `judgment`, `reasoning` and `example` are
+ * the criteria of typed questions (cuewise-be AF2, `feedback_rubric_v2`).
  */
 export const FEEDBACK_CRITERIA = [
   "structure",
@@ -403,22 +507,34 @@ export const FEEDBACK_CRITERIA = [
   "outcome",
   "correctness",
   "depth",
+  "judgment",
+  "reasoning",
+  "example",
   "trade_offs",
   "clarity",
 ] as const;
 
-export const CRITERION_LABELS: Record<(typeof FEEDBACK_CRITERIA)[number], string> = {
+export const CRITERION_LABELS: Record<
+  (typeof FEEDBACK_CRITERIA)[number],
+  string
+> = {
   structure: "Structure",
   specificity: "Specific detail",
   ownership: "Your own role",
   outcome: "Outcome",
   correctness: "Correctness",
   depth: "Depth",
+  judgment: "Judgment",
+  reasoning: "Reasoning",
+  example: "Example",
   trade_offs: "Trade-offs",
   clarity: "Clarity",
 };
 
-export const QUESTION_CATEGORY_LABELS: Record<(typeof QUESTION_CATEGORIES)[number], string> = {
+export const QUESTION_CATEGORY_LABELS: Record<
+  (typeof QUESTION_CATEGORIES)[number],
+  string
+> = {
   technical: "Technical",
   behavioral: "Behavioral",
 };
@@ -438,14 +554,17 @@ export const FEEDBACK_ERROR_CODES = {
   unavailable: "FEEDBACK_UNAVAILABLE",
 } as const;
 
-export const feedbackRoute = (id: string) => `${INTERVIEWS_ROUTE}/${encodeURIComponent(id)}/feedback`;
+export const feedbackRoute = (id: string) =>
+  `${INTERVIEWS_ROUTE}/${encodeURIComponent(id)}/feedback`;
 /** The interview's own screen: the lobby and rooms while it runs, the read-only room with its transcript once over. */
-export const interviewSessionRoute = (id: string) => `${INTERVIEWS_ROUTE}?session=${encodeURIComponent(id)}`;
+export const interviewSessionRoute = (id: string) =>
+  `${INTERVIEWS_ROUTE}?session=${encodeURIComponent(id)}`;
 /** `?start=1`: the closing card's one-shot request to generate on arrival. The page removes it once read. */
 export const FEEDBACK_START_PARAM = "start";
 export const FEEDBACK_START_VALUE = "1";
 /** Where the closing card's Get feedback goes: the page, told to generate on arrival. */
-export const feedbackStartRoute = (id: string) => `${feedbackRoute(id)}?${FEEDBACK_START_PARAM}=${FEEDBACK_START_VALUE}`;
+export const feedbackStartRoute = (id: string) =>
+  `${feedbackRoute(id)}?${FEEDBACK_START_PARAM}=${FEEDBACK_START_VALUE}`;
 
 /**
  * Generating waits on two LLM calls: cuewise-be gives them 60s (feedback_total_budget_seconds). The forwarder waits a
@@ -468,7 +587,8 @@ export const FEEDBACK_SECTIONS = {
   nextSteps: "Next steps",
   answers: "Your answers",
 } as const;
-export const FEEDBACK_DISCLAIMER = "Scores are an AI estimate to help you practise, not an official grade.";
+export const FEEDBACK_DISCLAIMER =
+  "Scores are an AI estimate to help you practise, not an official grade.";
 export const FEEDBACK_GENERATING_LABEL = "Reading your answers…";
 export const FEEDBACK_SLOW_LABEL = "Still working on it…";
 /**
@@ -483,28 +603,38 @@ export const FEEDBACK_READY_ANNOUNCEMENT = "Your feedback is ready.";
 export const FEEDBACK_MESSAGES = {
   none: {
     title: "Get feedback on this interview",
-    description: "See a score for each answer, the words that earned it, and what to practise next. It takes up to a minute.",
+    description:
+      "See a score for each answer, the words that earned it, and what to practise next. It takes up to a minute.",
   },
   insufficient: {
     title: "Not enough answers to assess",
-    description: "Answer at least half of the questions in a few sentences each, then try another practice interview.",
+    description:
+      "Answer at least half of the questions in a few sentences each, then try another practice interview.",
   },
   failed: {
     title: "We couldn't generate your feedback",
-    description: "Something went wrong while scoring your answers. Your interview is saved, so you can try again.",
+    description:
+      "Something went wrong while scoring your answers. Your interview is saved, so you can try again.",
   },
   stalled: {
     title: "This is taking longer than expected",
     description: "Your feedback hasn't finished yet. Try again to restart it.",
   },
-  unavailable: { title: "Feedback isn't available right now", description: "Try again later." },
+  unavailable: {
+    title: "Feedback isn't available right now",
+    description: "Try again later.",
+  },
   notCompleted: {
     title: "This interview isn't finished yet",
     description: "Feedback is ready once you've answered every question.",
   },
-  unknown: { title: "We couldn't load your feedback", description: "Check your connection and try again." },
+  unknown: {
+    title: "We couldn't load your feedback",
+    description: "Check your connection and try again.",
+  },
 } as const;
-export const FEEDBACK_RATE_LIMIT_MESSAGE = "Too many requests. Wait a moment and try again.";
+export const FEEDBACK_RATE_LIMIT_MESSAGE =
+  "Too many requests. Wait a moment and try again.";
 
 export const INTERVIEW_NOT_FOUND_TITLE = "Interview not found";
 export const INTERVIEW_NOT_FOUND_DESCRIPTION =
@@ -516,7 +646,8 @@ export const INTERVIEW_NOT_FOUND_DESCRIPTION =
  * The dashboard reads the newest interviews once, as big as the history's largest page: the hero, Total, This week and
  * the recent list all come from it. "This week" can't see past it (GET /interviews has no date filter).
  */
-export const DASHBOARD_SAMPLE_SIZE = HISTORY_PAGE_SIZES[HISTORY_PAGE_SIZES.length - 1];
+export const DASHBOARD_SAMPLE_SIZE =
+  HISTORY_PAGE_SIZES[HISTORY_PAGE_SIZES.length - 1];
 export const DASHBOARD_RECENT_COUNT = 5;
 
 export const DASHBOARD_RECENT_PARAMS = {
@@ -541,7 +672,8 @@ export const DASHBOARD_COPY = {
     resume: "Resume interview",
     startTitle: "Start practising",
     startHeadline: "Ready for your next mock interview?",
-    startDescription: "Choose a role and level, and an AI interviewer asks you questions out loud.",
+    startDescription:
+      "Choose a role and level, and an AI interviewer asks you questions out loud.",
     start: "Start a mock interview",
   },
   metrics: {
@@ -559,14 +691,25 @@ export const DASHBOARD_COPY = {
     view: "View feedback",
     lowEvidence: "There wasn't enough to score this interview.",
     pending: {
-      none: { description: "Your last interview hasn't been scored yet.", action: "Get feedback" },
-      generating: { description: "Your feedback is being prepared.", action: "View progress" },
-      failed: { description: "We couldn't score your last interview. You can try again.", action: "Try again" },
+      none: {
+        description: "Your last interview hasn't been scored yet.",
+        action: "Get feedback",
+      },
+      generating: {
+        description: "Your feedback is being prepared.",
+        action: "View progress",
+      },
+      failed: {
+        description:
+          "We couldn't score your last interview. You can try again.",
+        action: "Try again",
+      },
     },
   },
   resume: {
     title: "Add your résumé",
-    description: "Upload it once and interviews can ask about your own projects and experience.",
+    description:
+      "Upload it once and interviews can ask about your own projects and experience.",
     action: "Upload résumé",
   },
   error: "Couldn't load this section.",
