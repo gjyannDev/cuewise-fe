@@ -96,6 +96,7 @@ describe("startInterviewFormSchema", () => {
       duration_minutes: 10,
       job_description: "",
       use_profile: false,
+      show_format_hint: false,
     });
   });
 
@@ -186,6 +187,7 @@ describe("startInterviewFormSchema", () => {
       interview_type: "mixed",
       duration_minutes: 10,
       use_profile: false,
+      show_format_hint: false,
     });
   });
 
@@ -205,6 +207,25 @@ describe("startInterviewFormSchema", () => {
           startInterviewFormSchema.safeParse({ ...valid, use_profile }),
         ),
       ).toEqual(["use_profile"]);
+    },
+  );
+
+  it("sends show_format_hint as a real boolean: false by default, true when switched on (AF3a AC6, EC2)", () => {
+    expect(startInterviewFormSchema.parse(valid).show_format_hint).toBe(false);
+    expect(
+      startInterviewFormSchema.parse({ ...valid, show_format_hint: true })
+        .show_format_hint,
+    ).toBe(true);
+  });
+
+  it.each(["true", 1, null])(
+    "rejects a show_format_hint of %j: cuewise-be only takes a real boolean (AF3a EC2)",
+    (show_format_hint) => {
+      expect(
+        issuesFor(
+          startInterviewFormSchema.safeParse({ ...valid, show_format_hint }),
+        ),
+      ).toEqual(["show_format_hint"]);
     },
   );
 
@@ -339,6 +360,7 @@ describe("interviewSchema", () => {
       duration_minutes: null,
       job_description: null,
       use_profile: false,
+      show_format_hint: false,
       mode: "generated",
       status: "in_progress",
       created_at: "2026-10-28T09:00:00Z",
@@ -418,6 +440,55 @@ describe("interviewSchema", () => {
     void _omitted;
     expect(interviewSchema.safeParse({ ...response, session }).success).toBe(
       false,
+    );
+  });
+
+  it("reads whether the interview shows the format hint (AF3a AC6)", () => {
+    const hinted = {
+      ...response,
+      session: { ...response.session, show_format_hint: true },
+    };
+    expect(interviewSchema.parse(hinted).session.show_format_hint).toBe(true);
+  });
+
+  it("rejects a session without show_format_hint: cuewise-be always sends it", () => {
+    const { show_format_hint: _omitted, ...session } = response.session;
+    void _omitted;
+    expect(interviewSchema.safeParse({ ...response, session }).success).toBe(
+      false,
+    );
+  });
+
+  it("reads a question's type, and null when it is missing or null (AF3a AC7, EC6)", () => {
+    const typed = (extra: object) => ({
+      ...response,
+      current_question: { ...response.current_question, ...extra },
+    });
+    expect(
+      interviewSchema.parse(typed({ question_type: "hypothetical" }))
+        .current_question?.question_type,
+    ).toBe("hypothetical");
+    expect(
+      interviewSchema.parse(typed({ question_type: null })).current_question
+        ?.question_type,
+    ).toBeNull();
+    expect(
+      interviewSchema.parse(typed({})).current_question?.question_type ?? null,
+    ).toBeNull();
+  });
+
+  it("turns a question type it does not know into null instead of failing the response (AF3a EC12)", () => {
+    const parsed = interviewSchema.safeParse({
+      ...response,
+      current_question: {
+        ...response.current_question,
+        question_type: "riddle",
+      },
+    });
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.current_question?.question_type).toBeNull();
+    expect(parsed.data?.current_question?.text).toBe(
+      response.current_question.text,
     );
   });
 
@@ -541,6 +612,7 @@ describe("answerResponseSchema", () => {
     duration_minutes: null,
     job_description: null,
     use_profile: false,
+    show_format_hint: false,
     mode: "generated",
     status: "in_progress",
     created_at: "2026-10-28T09:00:00Z",

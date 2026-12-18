@@ -6,7 +6,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LevelSource } from "@/lib/media";
 import { InterviewRoom } from "@/modules/interviews/components/room/InterviewRoom";
 import { SILENCE_HINT } from "@/modules/interviews/constants";
-import type { InterviewSession, TranscriptLine } from "@/modules/interviews/types/interviews.types";
+import type {
+  InterviewSession,
+  TranscriptLine,
+} from "@/modules/interviews/types/interviews.types";
 import { Q1, Q2, SESSION_ID, transcriptItem } from "@tests/helpers/interviews";
 
 afterEach(cleanup);
@@ -24,11 +27,20 @@ const session = {
   created_at: "2026-11-16T09:00:00Z",
 } as unknown as InterviewSession;
 
-const line = (item: ReturnType<typeof transcriptItem>): TranscriptLine => ({ ...item, key: item.id });
-const items = [line(transcriptItem("question", Q1, 1)), line(transcriptItem("answer", Q1, 1)), line(transcriptItem("question", Q2, 2))];
+const line = (item: ReturnType<typeof transcriptItem>): TranscriptLine => ({
+  ...item,
+  key: item.id,
+});
+const items = [
+  line(transcriptItem("question", Q1, 1)),
+  line(transcriptItem("answer", Q1, 1)),
+  line(transcriptItem("question", Q2, 2)),
+];
 const level: LevelSource = { get: () => 0, subscribe: () => () => {} };
 
-function renderRoom(overrides: Partial<ComponentProps<typeof InterviewRoom>> = {}) {
+function renderRoom(
+  overrides: Partial<ComponentProps<typeof InterviewRoom>> = {},
+) {
   const props: ComponentProps<typeof InterviewRoom> = {
     session,
     view: { items, mainNumber: 2 },
@@ -47,15 +59,33 @@ function renderRoom(overrides: Partial<ComponentProps<typeof InterviewRoom>> = {
 const stage = () => screen.getByRole("region", { name: "Stage" });
 
 describe("InterviewRoom", () => {
+  it("passes the format hint on to the room (AF3a AC7)", () => {
+    renderRoom({ formatHint: <p>hint card</p> });
+    expect(screen.getByText("hint card")).toBeTruthy();
+  });
+
+  it("shows no hint when none is given", () => {
+    renderRoom();
+    expect(screen.queryByText("hint card")).toBeNull();
+  });
+
   it("has exactly one status region in every phase (AC20)", () => {
-    for (const phase of ["speaking", "recording", "review", "thinking", "closed"] as const) {
+    for (const phase of [
+      "speaking",
+      "recording",
+      "review",
+      "thinking",
+      "closed",
+    ] as const) {
       const { container, unmount } = renderRoom({
         phase,
         silent: true,
         recording: { elapsed: 12, maxSeconds: 120, level },
       });
       expect(container.querySelectorAll('[role="status"]')).toHaveLength(1);
-      expect(container.querySelectorAll("[aria-live]:not([aria-live='off'])").length).toBeLessThanOrEqual(2);
+      expect(
+        container.querySelectorAll("[aria-live]:not([aria-live='off'])").length,
+      ).toBeLessThanOrEqual(2);
       unmount();
     }
   });
@@ -73,14 +103,21 @@ describe("InterviewRoom", () => {
   });
 
   it("shows a recording chip with the time and a meter while recording (AC3)", () => {
-    renderRoom({ phase: "recording", recording: { elapsed: 12, maxSeconds: 120, level } });
+    renderRoom({
+      phase: "recording",
+      recording: { elapsed: 12, maxSeconds: 120, level },
+    });
     const timer = screen.getByRole("timer");
     expect(timer.textContent).toBe("0:12 / 2:00");
     expect(timer.parentElement?.querySelector("[data-level]")).not.toBeNull();
   });
 
   it("says the silence hint in the status region while recording (AC4)", () => {
-    renderRoom({ phase: "recording", silent: true, recording: { elapsed: 4, maxSeconds: 120 } });
+    renderRoom({
+      phase: "recording",
+      silent: true,
+      recording: { elapsed: 4, maxSeconds: 120 },
+    });
     expect(screen.getByRole("status").textContent).toContain(SILENCE_HINT);
   });
 
@@ -93,7 +130,9 @@ describe("InterviewRoom", () => {
     renderRoom({ phase: "speaking" });
     expect(stage().textContent).toContain("Interviewer");
     expect(stage().textContent).toContain("You");
-    const rings = stage().querySelectorAll(".rounded-full.ring-4, .motion-safe\\:animate-ping");
+    const rings = stage().querySelectorAll(
+      ".rounded-full.ring-4, .motion-safe\\:animate-ping",
+    );
     expect(rings.length).toBe(2);
   });
 
@@ -104,7 +143,9 @@ describe("InterviewRoom", () => {
 
   it("shows the progress as a bar read as Question N of M (AC11)", () => {
     renderRoom();
-    const progress = screen.getByRole("progressbar", { name: "Interview progress" });
+    const progress = screen.getByRole("progressbar", {
+      name: "Interview progress",
+    });
     expect(progress.getAttribute("aria-valuetext")).toBe("Question 2 of 3");
     expect(screen.queryByText("2 of 3")).toBeNull();
   });
@@ -123,7 +164,10 @@ describe("InterviewRoom", () => {
   });
 
   it("shows the closing content on the stage in place of the tiles and captions", () => {
-    const { container } = renderRoom({ phase: "closed", closing: <h2>Interview ended</h2> });
+    const { container } = renderRoom({
+      phase: "closed",
+      closing: <h2>Interview ended</h2>,
+    });
 
     expect(stage().textContent).toContain("Interview ended");
     expect(screen.queryByText("question 2")).toBeNull();

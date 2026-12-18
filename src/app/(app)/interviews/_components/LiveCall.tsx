@@ -7,7 +7,14 @@ import {
   useRoomContext,
   useVoiceAssistant,
 } from "@livekit/components-react";
-import { type ComponentProps, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { LiveCallScreen } from "@/modules/interviews/components/live/LiveCallScreen";
 import {
@@ -45,6 +52,8 @@ type LiveCallProps = {
   /** "Continue with voice answers" on the "interviewer didn't join" screen (U8c3); the container runs the fallback. */
   onFallback: () => void;
   fallbackBusy: boolean;
+  /** AF3a: the format card for the current question (built by the interview screen from its cache), or nothing. */
+  formatHint?: ReactNode;
 };
 
 /**
@@ -60,6 +69,7 @@ export default function LiveCall({
   onClose,
   onFallback,
   fallbackBusy,
+  formatHint,
 }: LiveCallProps) {
   const { room, port } = useLiveRoom();
   const { mutateAsync: fetchToken } = useLiveTokenMutation(session.id);
@@ -107,6 +117,7 @@ export default function LiveCall({
         transcript={{ open: transcriptOpen, onOpenChange: setTranscriptOpen }}
         actions={{ onLeave: leave, onRejoin: join, onFallback, fallbackBusy }}
         onAgentStoppedSpeaking={agentStoppedSpeaking}
+        formatHint={formatHint}
       />
     </RoomContext.Provider>
   );
@@ -121,6 +132,7 @@ type CallBodyProps = {
   transcript: ComponentProps<typeof LiveCallScreen>["transcript"];
   actions: ComponentProps<typeof LiveCallScreen>["actions"];
   onAgentStoppedSpeaking: () => void;
+  formatHint?: ReactNode;
 };
 
 function CallBody({
@@ -132,6 +144,7 @@ function CallBody({
   transcript,
   actions,
   onAgentStoppedSpeaking,
+  formatHint,
 }: CallBodyProps) {
   const { state: agentState, audioTrack } = useVoiceAssistant();
   const updates = useLiveCaptions(useRoomContext());
@@ -178,6 +191,7 @@ function CallBody({
         />
       }
       captions={captions}
+      formatHint={formatHint}
     />
   );
 }

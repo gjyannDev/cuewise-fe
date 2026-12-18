@@ -60,6 +60,8 @@ export const startInterviewFormSchema = z.object({
     .optional(),
   // A real boolean only: cuewise-be's field is strict, so "true" or 1 would be a 422 there too.
   use_profile: z.boolean({ error: "Choose whether to use your résumé" }),
+  // Strict like use_profile: "true" or 1 would be a 422 there. Display only: it shows the question's format card (AF3a).
+  show_format_hint: z.boolean({ error: "Choose whether to show the format" }),
 });
 
 /**
@@ -133,6 +135,8 @@ const sessionSchema = z.object({
   job_description: z.string().nullable(),
   // Whether main questions may draw on the candidate's résumé profile (Slice 8d). Never the profile itself.
   use_profile: z.boolean(),
+  // Whether Join now shows each question's format card (AF3a). Chosen at setup, never changed after.
+  show_format_hint: z.boolean(),
   mode: z.enum(INTERVIEW_MODES),
   status: z.enum(SESSION_STATUSES),
   created_at: z.string(),
@@ -153,6 +157,9 @@ const questionSchema = z.object({
   position: z.number().int(),
   text: z.string(),
   category: z.enum(QUESTION_CATEGORIES),
+  // The format card's type (AF3a). null for an older or custom question; a type this client does not know reads as
+  // null too, so a newer backend never breaks the room: no card.
+  question_type: z.enum(QUESTION_TYPES).nullish().catch(null),
   ...questionKindFields,
 });
 

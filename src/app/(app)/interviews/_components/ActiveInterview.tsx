@@ -2,13 +2,24 @@
 
 import { MessageSquareWarningIcon, RotateCcwIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { type RecordingEnd, useAudioRecorder } from "@/hooks/media/use-audio-recorder";
+import {
+  type RecordingEnd,
+  useAudioRecorder,
+} from "@/hooks/media/use-audio-recorder";
 import { useCamera } from "@/hooks/media/use-camera";
 import { InterviewMessageCard } from "@/modules/interviews/components/common/InterviewMessageCard";
+import { FormatHintCard } from "@/modules/interviews/components/room/FormatHintCard";
 import { InterviewClosingCard } from "@/modules/interviews/components/room/InterviewClosingCard";
 import { InterviewLobby } from "@/modules/interviews/components/room/InterviewLobby";
 import { InterviewRoom } from "@/modules/interviews/components/room/InterviewRoom";
@@ -33,7 +44,10 @@ import { useRoomClock } from "@/modules/interviews/hooks/use-room-clock";
 import { useRoomSidebar } from "@/modules/interviews/hooks/use-room-sidebar";
 import { useSecondsUntil } from "@/modules/interviews/hooks/use-seconds-until";
 import { useVoiceFallback } from "@/modules/interviews/hooks/use-voice-fallback";
-import { useReadInterviewStatus, useRefreshInterview } from "@/modules/interviews/queries/interviews.queries";
+import {
+  useReadInterviewStatus,
+  useRefreshInterview,
+} from "@/modules/interviews/queries/interviews.queries";
 import type {
   Interview,
   InterviewerLine,
@@ -70,9 +84,14 @@ type ActiveInterviewProps = {
  */
 export function ActiveInterview(props: ActiveInterviewProps) {
   const [finishedWhenOpened] = useState(
-    () => props.isEnded || getInterviewStep(props.interview).kind !== "question",
+    () =>
+      props.isEnded || getInterviewStep(props.interview).kind !== "question",
   );
-  return finishedWhenOpened ? <FinishedInterview {...props} /> : <LiveInterview {...props} />;
+  return finishedWhenOpened ? (
+    <FinishedInterview {...props} />
+  ) : (
+    <LiveInterview {...props} />
+  );
 }
 
 /**
@@ -92,7 +111,11 @@ function LiveInterview({
   const { complete } = useInterviewCompletion({ session });
   const readStatus = useReadInterviewStatus(session.id);
   const step = getInterviewStep(interview);
-  const answer = useInterviewAnswer(session.id, transcript ?? [], session.question_count);
+  const answer = useInterviewAnswer(
+    session.id,
+    transcript ?? [],
+    session.question_count,
+  );
   const voice = useInterviewVoice(session.id);
   const camera = useCamera();
   // The live call gets the tile and the toggle as one value (the stream is only shown there, never published).
@@ -104,7 +127,9 @@ function LiveInterview({
     onToggle: camera.toggle,
   };
   // The recorder reports into the turn, which needs the recorder first: its callback goes through this ref.
-  const onRecorded = useRef<(recording: Blob | null, end: RecordingEnd) => void>(() => {});
+  const onRecorded = useRef<
+    (recording: Blob | null, end: RecordingEnd) => void
+  >(() => {});
   const recorder = useAudioRecorder({
     maxSeconds: RECORDING_MAX_SECONDS,
     onRecorded: (recording, end) => onRecorded.current(recording, end),
@@ -141,7 +166,12 @@ function LiveInterview({
 
   useEffect(() => {
     const target = focusTarget.current;
-    const element = target === "send" ? sendRef.current : target === "answer" ? answerRef.current : null;
+    const element =
+      target === "send"
+        ? sendRef.current
+        : target === "answer"
+          ? answerRef.current
+          : null;
     if (element) {
       element.focus();
       focusTarget.current = null;
@@ -182,7 +212,9 @@ function LiveInterview({
 
   // "Join live" (U8f): the call replaces the lobby until it closes; a refusal or a 429's wait comes back with it.
   const [liveOpen, setLiveOpen] = useState(false);
-  const [liveResult, setLiveResult] = useState<Pick<LiveCallState, "refusal" | "joinDisabledUntil">>({
+  const [liveResult, setLiveResult] = useState<
+    Pick<LiveCallState, "refusal" | "joinDisabledUntil">
+  >({
     refusal: null,
     joinDisabledUntil: null,
   });
@@ -218,8 +250,16 @@ function LiveInterview({
     },
   });
   const closeLive = useCallback(
-    (result: Pick<LiveCallState, "refusal" | "joinDisabledUntil" | "completed">) => {
-      setLiveResult({ refusal: result.refusal, joinDisabledUntil: result.joinDisabledUntil });
+    (
+      result: Pick<
+        LiveCallState,
+        "refusal" | "joinDisabledUntil" | "completed"
+      >,
+    ) => {
+      setLiveResult({
+        refusal: result.refusal,
+        joinDisabledUntil: result.joinDisabledUntil,
+      });
       setLiveOpen(false);
       if (result.completed) {
         void complete();
@@ -241,6 +281,14 @@ function LiveInterview({
   // Hiding the page closes the call (use-live-call disconnects); coming back shows the lobby (EC14).
   useLayoutEffect(() => () => setLiveOpen(false), []);
 
+  // The card follows the current question (the cache the answer mutation rewrites, and the live call rereads after each
+  // spoken turn), so a follow-up shows its main question's card. Hidden while the next question streams; no type, no card.
+  const hintType =
+    session.show_format_hint && !answer.isStreaming && step.kind === "question"
+      ? step.question.question_type
+      : null;
+  const formatHint = hintType ? <FormatHintCard type={hintType} /> : undefined;
+
   if (phase === "lobby" && liveOpen) {
     return (
       <LiveCall
@@ -251,6 +299,7 @@ function LiveInterview({
         onClose={closeLive}
         onFallback={voiceFallback.start}
         fallbackBusy={voiceFallback.busy}
+        formatHint={formatHint}
       />
     );
   }
@@ -281,12 +330,16 @@ function LiveInterview({
             onJoin: () => {
               recorder.stopListening();
               setFallbackFailed(false);
-              setLiveResult({ refusal: null, joinDisabledUntil: liveResult.joinDisabledUntil });
+              setLiveResult({
+                refusal: null,
+                joinDisabledUntil: liveResult.joinDisabledUntil,
+              });
               setLiveOpen(true);
             },
             waitSeconds: liveWaitSeconds,
             message: liveMessage,
-            backHref: refusal?.kind === "not-found" ? INTERVIEWS_ROUTE : undefined,
+            backHref:
+              refusal?.kind === "not-found" ? INTERVIEWS_ROUTE : undefined,
           }}
           onJoin={() => {
             // A running mic test lets go of the microphone before the room opens (EC3).
@@ -308,11 +361,18 @@ function LiveInterview({
       <InterviewClosingCard
         variant={variant}
         autoFocus
-        feedbackHref={variant === "completed" ? feedbackStartRoute(session.id) : undefined}
+        feedbackHref={
+          variant === "completed" ? feedbackStartRoute(session.id) : undefined
+        }
         onStartNew={onStartNew}
       />
     );
-  } else if (step.kind === "question" && !turn.view.openQuestion && !answer.isBusy && phase === "your-turn") {
+  } else if (
+    step.kind === "question" &&
+    !turn.view.openQuestion &&
+    !answer.isBusy &&
+    phase === "your-turn"
+  ) {
     // In progress, but the cached transcript has nothing left to answer: stale, so offer a refetch.
     footer = retryNotice(STALE_TRANSCRIPT_MESSAGE, onRetryThread);
   } else {
@@ -371,13 +431,18 @@ function LiveInterview({
       isStreaming={answer.isStreaming}
       blocked={turn.state.hint === "blocked"}
       silent={recorder.silent}
-      recording={{ elapsed: recorder.elapsed, maxSeconds: RECORDING_MAX_SECONDS, level: recorder.level }}
+      recording={{
+        elapsed: recorder.elapsed,
+        maxSeconds: RECORDING_MAX_SECONDS,
+        level: recorder.level,
+      }}
       cameraStream={camera.stream}
       initials={initials}
       onReplay={turn.replay}
       canReplay={turn.canReplay}
       transcriptOpen={transcriptOpen}
       onTranscriptOpenChange={setTranscriptOpen}
+      formatHint={formatHint}
       footer={footer}
       closing={closing}
       onJump={() => answerRef.current?.focus()}
@@ -386,9 +451,18 @@ function LiveInterview({
 }
 
 /** An interview that was already over when opened: the transcript, replay on interviewer lines, the closing card. */
-function FinishedInterview({ interview, transcript, onRetryThread, isEnded, onStartNew }: ActiveInterviewProps) {
+function FinishedInterview({
+  interview,
+  transcript,
+  onRetryThread,
+  isEnded,
+  onStartNew,
+}: ActiveInterviewProps) {
   const { session } = interview;
-  const variant = isEnded || getInterviewStep(interview).kind === "ended" ? "ended" : "completed";
+  const variant =
+    isEnded || getInterviewStep(interview).kind === "ended"
+      ? "ended"
+      : "completed";
   const voice = useInterviewVoice(session.id);
   // Nothing happens on the stage of a finished interview: its transcript starts open.
   const [transcriptOpen, setTranscriptOpen] = useState(true);
@@ -411,11 +485,15 @@ function FinishedInterview({ interview, transcript, onRetryThread, isEnded, onSt
       closing={
         <InterviewClosingCard
           variant={variant}
-          feedbackHref={variant === "completed" ? feedbackStartRoute(session.id) : undefined}
+          feedbackHref={
+            variant === "completed" ? feedbackStartRoute(session.id) : undefined
+          }
           onStartNew={onStartNew}
         />
       }
-      footer={transcript ? null : retryNotice(TRANSCRIPT_ERROR_MESSAGE, onRetryThread)}
+      footer={
+        transcript ? null : retryNotice(TRANSCRIPT_ERROR_MESSAGE, onRetryThread)
+      }
       onJump={() => {}}
     />
   );
@@ -430,7 +508,12 @@ function retryNotice(title: string, onRetry: () => void) {
         title={title}
         description="Check your connection and try again."
         action={
-          <Button variant="outline" size="lg" className="h-11" onClick={onRetry}>
+          <Button
+            variant="outline"
+            size="lg"
+            className="h-11"
+            onClick={onRetry}
+          >
             <RotateCcwIcon aria-hidden data-icon="inline-start" />
             Try again
           </Button>

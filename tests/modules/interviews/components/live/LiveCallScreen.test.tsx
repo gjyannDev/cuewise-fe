@@ -40,6 +40,7 @@ type Overrides = {
   transcript?: Partial<Props["transcript"]>;
   actions?: Partial<Props["actions"]>;
   captions?: Props["captions"];
+  formatHint?: Props["formatHint"];
 };
 
 function renderScreen(o: Overrides = {}) {
@@ -52,6 +53,7 @@ function renderScreen(o: Overrides = {}) {
     actions: { onLeave: vi.fn(), onRejoin: vi.fn(), ...o.actions },
     visualizer: <div data-testid="visualizer" />,
     captions: o.captions ?? [],
+    formatHint: o.formatHint,
   };
   const view = render(
     <TooltipProvider>
@@ -102,6 +104,14 @@ describe("LiveCallScreen: the room", () => {
       ],
     });
     expect(container.querySelector("p.line-clamp-3")?.textContent).toBe("Tell me about a project.");
+  });
+
+  it("shows the format card under the stage while in the call, not once the call ended (AF3a)", () => {
+    renderScreen({ formatHint: <div data-testid="hint" /> });
+    expect(screen.getByTestId("hint")).toBeTruthy();
+    cleanup();
+    renderScreen({ call: { phase: "ended", reason: "no-agent" }, formatHint: <div data-testid="hint" /> });
+    expect(screen.queryByTestId("hint")).toBeNull();
   });
 
   it("shows the candidate's initials in the tile with no camera stream (EC1, EC2)", () => {

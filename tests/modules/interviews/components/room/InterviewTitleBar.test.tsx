@@ -15,6 +15,7 @@ const session: InterviewSession = {
   interview_type: "behavioral",
   question_count: 4,
   duration_minutes: null,
+  show_format_hint: false,
   job_description: null,
   use_profile: false,
   mode: "generated",
@@ -23,9 +24,13 @@ const session: InterviewSession = {
 };
 
 function renderBar(overrides: Partial<InterviewSession> = {}) {
-  render(<InterviewTitleBar session={{ ...session, ...overrides }} mainNumber={1} />);
+  render(
+    <InterviewTitleBar session={{ ...session, ...overrides }} mainNumber={1} />,
+  );
   // The details sit in the title menu: open it with the keyboard (Radix's menu opens on ArrowDown).
-  fireEvent.keyDown(screen.getByRole("button", { name: /interview/i }), { key: "ArrowDown" });
+  fireEvent.keyDown(screen.getByRole("button", { name: /interview/i }), {
+    key: "ArrowDown",
+  });
 }
 
 describe("InterviewTitleBar length (T1 AC6)", () => {
@@ -33,9 +38,11 @@ describe("InterviewTitleBar length (T1 AC6)", () => {
     renderBar({ question_count: 4, duration_minutes: 10 });
 
     expect(screen.getByText("Behavioral · about 10 min")).toBeTruthy();
-    expect(screen.getByRole("progressbar", { name: "Interview progress" }).getAttribute("aria-valuetext")).toBe(
-      "Question 1 of 4",
-    );
+    expect(
+      screen
+        .getByRole("progressbar", { name: "Interview progress" })
+        .getAttribute("aria-valuetext"),
+    ).toBe("Question 1 of 4");
   });
 
   it("shows the question count for an interview made before minutes (EC8)", () => {
@@ -47,7 +54,12 @@ describe("InterviewTitleBar length (T1 AC6)", () => {
 
 describe("InterviewTitleBar mode (C2 AC11)", () => {
   it("marks a custom interview with a Custom badge", () => {
-    render(<InterviewTitleBar session={{ ...session, mode: "custom" }} mainNumber={1} />);
+    render(
+      <InterviewTitleBar
+        session={{ ...session, mode: "custom" }}
+        mainNumber={1}
+      />,
+    );
 
     expect(screen.getByText("Custom")).toBeTruthy();
   });

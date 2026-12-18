@@ -53,6 +53,8 @@ type LiveCallScreenProps = {
   /** The audio visualizer, drawn by the container (it needs the live room). */
   visualizer: ReactNode;
   captions: LiveCaption[];
+  /** AF3a: the format card, built by the container; left out when the candidate didn't ask for it. */
+  formatHint?: ReactNode;
 };
 
 /**
@@ -70,6 +72,7 @@ export function LiveCallScreen({
   actions,
   visualizer,
   captions,
+  formatHint,
 }: LiveCallScreenProps) {
   const { phase, reason } = call;
   const { onLeave, onRejoin, onFallback, fallbackBusy } = actions;
@@ -136,6 +139,7 @@ export function LiveCallScreen({
         onOpenChange: transcript.onOpenChange,
       }}
       closing={closing}
+      formatHint={closing ? undefined : formatHint}
       footer={
         closing ? undefined : (
           <RoomControlBar

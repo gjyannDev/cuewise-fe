@@ -380,6 +380,16 @@ export const DURATION_MINUTES_OPTIONS = DURATION_MINUTES.map((value) => ({
   label: `${value} min`,
 }));
 
+/** The setup form's "Answer format" card (AF3a): a per-interview switch for the format card shown in Join now and in the live call. */
+export const SETUP_FORMAT_HINT_COPY = {
+  title: "Answer format",
+  description:
+    "See which kind of question it is and the parts a good answer has.",
+  toggleLabel: "Show the format while I answer",
+  toggleDescription:
+    "A small card next to each question names its type and the parts to cover, in Join now and in the live call.",
+} as const;
+
 /** Role and level start unset so the user makes a deliberate choice. The résumé is opt-in for every interview. */
 export const DEFAULT_START_VALUES = {
   role: undefined,
@@ -388,6 +398,7 @@ export const DEFAULT_START_VALUES = {
   duration_minutes: 10,
   job_description: "",
   use_profile: false,
+  show_format_hint: false,
 } as const;
 
 // --- Custom Interviewer (/custom-interviewer): the candidate's own questions, cuewise-be POST /interviews/custom (C2) ---
@@ -579,6 +590,132 @@ export const QUESTION_TYPE_LABELS: Record<
   opinion: "Opinion",
   concept: "Concept",
   design: "Design",
+};
+
+export type QuestionTypeId = (typeof QUESTION_TYPES)[number];
+export type FormatPartId = (typeof FORMAT_PARTS)[number];
+
+/**
+ * The format card shown while answering (AF3a; the drill page reuses it): per question type, its parts in order with a
+ * short line each. The part ids and their order mirror cuewise-be `FORMAT_PARTS` (a test compares them); the wording is
+ * written for the candidate, not the text cuewise-be sends the marking model. `optional` parts are not marked down
+ * when left out.
+ */
+export const FORMAT_HINTS: Record<
+  QuestionTypeId,
+  {
+    parts: {
+      part: FormatPartId;
+      label: string;
+      line: string;
+      optional?: true;
+    }[];
+    variants?: string;
+  }
+> = {
+  story: {
+    parts: [
+      {
+        part: "context",
+        label: "Situation",
+        line: "What was going on, and what you had to achieve.",
+      },
+      { part: "action", label: "Action", line: "What you did yourself." },
+      {
+        part: "result",
+        label: "Result",
+        line: "What changed because of it; add a number if you have one.",
+      },
+      {
+        part: "obstacle",
+        label: "Obstacle",
+        line: "What got in the way, and how you got past it.",
+        optional: true,
+      },
+      {
+        part: "lesson",
+        label: "Lesson",
+        line: "What you would repeat or change now.",
+        optional: true,
+      },
+    ],
+    variants:
+      "STAR, CAR, PAR, SOAR and SHARE are one structure. Any of them works; none is marked down.",
+  },
+  hypothetical: {
+    parts: [
+      {
+        part: "approach",
+        label: "Approach",
+        line: "How you would frame the problem and what you would check first.",
+      },
+      {
+        part: "steps",
+        label: "Steps",
+        line: "The order you would do things in.",
+      },
+      {
+        part: "validation",
+        label: "Validation",
+        line: "How you would know it worked.",
+      },
+    ],
+  },
+  opinion: {
+    parts: [
+      { part: "point", label: "Position", line: "Your view, said up front." },
+      { part: "reason", label: "Reason", line: "Why you hold it." },
+      {
+        part: "example",
+        label: "Example",
+        line: "One real case that shows it.",
+      },
+      {
+        part: "point_again",
+        label: "Closing position",
+        line: "Say your view again to finish.",
+      },
+    ],
+  },
+  concept: {
+    parts: [
+      { part: "what", label: "Definition", line: "What it is, in a sentence." },
+      {
+        part: "how",
+        label: "How it works",
+        line: "The idea behind it, step by step.",
+      },
+      {
+        part: "why_when",
+        label: "Why or when",
+        line: "Why it matters, or when you would use it.",
+      },
+    ],
+  },
+  design: {
+    parts: [
+      {
+        part: "context",
+        label: "Requirements",
+        line: "What it must do, for whom, and at what size.",
+      },
+      {
+        part: "architecture",
+        label: "Architecture",
+        line: "The main pieces and how they connect.",
+      },
+      {
+        part: "implementation",
+        label: "Implementation",
+        line: "How you would build the key pieces.",
+      },
+      {
+        part: "outcome",
+        label: "Outcome",
+        line: "The trade-offs, and how you would know it works.",
+      },
+    ],
+  },
 };
 
 /** A feedback row's life (cuewise-be `FeedbackStatus`): `generated` is final, `failed` can be posted again. */

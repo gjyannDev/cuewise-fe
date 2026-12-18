@@ -13,7 +13,10 @@ export const Q1 = "6f5e4d3c-2b1a-4f9e-8d7c-6b5a4f3e2d1c";
 export const Q2 = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
 export const Q3 = "9c8b7a6f-5e4d-4c3b-8a9f-8e7d6c5b4a3f";
 
-export const REACTION: NonNullable<Reaction> = { id: "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5b", text: "Thanks for sharing that." };
+export const REACTION: NonNullable<Reaction> = {
+  id: "019a2b3c-4d5e-7f60-8a9b-0c1d2e3f4a5b",
+  text: "Thanks for sharing that.",
+};
 
 /**
  * A transcript line as GET /interviews/{id}/messages returns it. A main question by default, numbered by its
@@ -26,7 +29,10 @@ export function transcriptItem(
   overrides: Partial<TranscriptItem> = {},
 ): TranscriptItem {
   return {
-    id: kind === "question" ? questionId : `${questionId.slice(0, -4)}${kind === "answer" ? "aaaa" : "bbbb"}`,
+    id:
+      kind === "question"
+        ? questionId
+        : `${questionId.slice(0, -4)}${kind === "answer" ? "aaaa" : "bbbb"}`,
     question_id: questionId,
     position,
     role: kind === "answer" ? "candidate" : "interviewer",
@@ -39,13 +45,17 @@ export function transcriptItem(
   };
 }
 
-type NextQuestion = Pick<InterviewQuestion, "id" | "position"> & Partial<InterviewQuestion>;
+type NextQuestion = Pick<InterviewQuestion, "id" | "position"> &
+  Partial<InterviewQuestion>;
 
 /**
  * A POST /interviews/{id}/messages response; pass no next question for the final answer. The next question is a main
  * question numbered by its position unless overridden; pass `reaction: null` for a follow-up turn.
  */
-export function answerResponse(next?: NextQuestion, reaction: Reaction = REACTION): AnswerResponse {
+export function answerResponse(
+  next?: NextQuestion,
+  reaction: Reaction = REACTION,
+): AnswerResponse {
   return {
     session: {
       id: SESSION_ID,
@@ -56,6 +66,7 @@ export function answerResponse(next?: NextQuestion, reaction: Reaction = REACTIO
       duration_minutes: null,
       job_description: null,
       use_profile: false,
+      show_format_hint: false,
       mode: "generated",
       status: next ? "in_progress" : "completed",
       created_at: "2026-10-30T09:00:00Z",
@@ -74,7 +85,9 @@ export function answerResponse(next?: NextQuestion, reaction: Reaction = REACTIO
 }
 
 /** One row of GET /interviews (the history list): an in-progress backend interview unless overridden. */
-export function interviewListItem(overrides: Partial<InterviewListItem> = {}): InterviewListItem {
+export function interviewListItem(
+  overrides: Partial<InterviewListItem> = {},
+): InterviewListItem {
   return {
     id: SESSION_ID,
     role: "backend",
@@ -93,14 +106,22 @@ export function interviewListItem(overrides: Partial<InterviewListItem> = {}): I
 export const FEEDBACK_ID = "019a3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d";
 
 /** A behavioral main question of a generated feedback, with one verified quote. */
-export function feedbackQuestion(overrides: Partial<FeedbackQuestion> = {}): FeedbackQuestion {
+export function feedbackQuestion(
+  overrides: Partial<FeedbackQuestion> = {},
+): FeedbackQuestion {
   return {
     main_number: 1,
     category: "behavioral",
     question: "Tell me about a time you disagreed with a teammate.",
     scores: { structure: 4, specificity: 3, ownership: 4, outcome: 3 },
     note: "Clear story; name the result you measured.",
-    evidence: [{ criterion: "ownership", quote: "I set up the meeting myself", reason: "Takes the first step." }],
+    evidence: [
+      {
+        criterion: "ownership",
+        quote: "I set up the meeting myself",
+        reason: "Takes the first step.",
+      },
+    ],
     ...overrides,
   };
 }

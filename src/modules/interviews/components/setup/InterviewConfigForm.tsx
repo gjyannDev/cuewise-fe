@@ -7,6 +7,7 @@ import {
   FileTextIcon,
   FileUserIcon,
   LayersIcon,
+  ListChecksIcon,
   ListOrderedIcon,
   Loader2Icon,
   MessagesSquareIcon,
@@ -18,7 +19,14 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { FieldSet } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { CheckBoxFieldWithDescription } from "@/shared/forms/CheckBoxFieldWithDescription";
@@ -44,6 +52,7 @@ import {
   LEVEL_OPTIONS,
   ROLE_LABELS,
   ROLE_OPTIONS,
+  SETUP_FORMAT_HINT_COPY,
   SETUP_LOADING_COPY,
   SETUP_RESUME_COPY,
 } from "@/modules/interviews/constants";
@@ -59,37 +68,74 @@ import type {
   StartInterviewRequest,
 } from "@/modules/interviews/types/interviews.types";
 import { formatDurationMinutes } from "@/modules/interviews/utils/format.utils";
-import { RESUME_PROVIDER_NOTICE, RESUME_ROUTE } from "@/modules/profile/constants";
+import {
+  RESUME_PROVIDER_NOTICE,
+  RESUME_ROUTE,
+} from "@/modules/profile/constants";
 
 import { SectionCard } from "./SectionCard";
 
 type InterviewConfigFormProps = {
   isPending: boolean;
   /** Resolves with field errors to show, or nothing on success / when the error was already toasted. */
-  onSubmit: (request: StartInterviewRequest) => Promise<StartInterviewFieldErrors | void>;
+  onSubmit: (
+    request: StartInterviewRequest,
+  ) => Promise<StartInterviewFieldErrors | void>;
   /** Fills the job description from a posting link or a whole pasted page (the container owns the requests). */
   jobImport: JobImportActions;
   /** Whether a résumé profile is stored: only then can the interview use it. */
   resumeStatus: ResumeStatus;
 };
 
-const TYPE_ICONS = { technical: CodeXmlIcon, behavioral: UsersIcon, mixed: LayersIcon };
-const TYPE_OPTIONS = INTERVIEW_TYPE_OPTIONS.map((option) => ({ ...option, icon: TYPE_ICONS[option.value] }));
+const TYPE_ICONS = {
+  technical: CodeXmlIcon,
+  behavioral: UsersIcon,
+  mixed: LayersIcon,
+};
+const TYPE_OPTIONS = INTERVIEW_TYPE_OPTIONS.map((option) => ({
+  ...option,
+  icon: TYPE_ICONS[option.value],
+}));
 
-const notChosen = <span className="font-normal text-muted-foreground">Not chosen</span>;
+const notChosen = (
+  <span className="font-normal text-muted-foreground">Not chosen</span>
+);
 
 /** Presentational setup screen: the form plus a live summary with the Start button. The container starts the interview. */
-export function InterviewConfigForm({ isPending, onSubmit, jobImport, resumeStatus }: InterviewConfigFormProps) {
+export function InterviewConfigForm({
+  isPending,
+  onSubmit,
+  jobImport,
+  resumeStatus,
+}: InterviewConfigFormProps) {
   const formId = useId();
-  const form = useForm<StartInterviewFormValues, unknown, StartInterviewRequest>({
+  const form = useForm<
+    StartInterviewFormValues,
+    unknown,
+    StartInterviewRequest
+  >({
     resolver: zodResolver(startInterviewFormSchema),
     defaultValues: DEFAULT_START_VALUES,
     mode: "onTouched",
   });
   const { errors, isSubmitting } = form.formState;
-  const [role, level, interviewType, durationMinutes, jobDescription, useProfile] = useWatch({
+  const [
+    role,
+    level,
+    interviewType,
+    durationMinutes,
+    jobDescription,
+    useProfile,
+  ] = useWatch({
     control: form.control,
-    name: ["role", "level", "interview_type", "duration_minutes", "job_description", "use_profile"],
+    name: [
+      "role",
+      "level",
+      "interview_type",
+      "duration_minutes",
+      "job_description",
+      "use_profile",
+    ],
   });
   const jobDescriptionLength = jobDescription?.length ?? 0;
   const { setValue, setFocus } = form;
@@ -101,10 +147,17 @@ export function InterviewConfigForm({ isPending, onSubmit, jobImport, resumeStat
     }
   }, [resumeStatus, setValue]);
   const setJobDescription = useCallback(
-    (text: string) => setValue("job_description", text, { shouldDirty: true, shouldValidate: true }),
+    (text: string) =>
+      setValue("job_description", text, {
+        shouldDirty: true,
+        shouldValidate: true,
+      }),
     [setValue],
   );
-  const focusJobDescription = useCallback(() => setFocus("job_description"), [setFocus]);
+  const focusJobDescription = useCallback(
+    () => setFocus("job_description"),
+    [setFocus],
+  );
   const importer = useJobDescriptionImport({
     ...jobImport,
     jobDescription: jobDescription ?? "",
@@ -127,7 +180,10 @@ export function InterviewConfigForm({ isPending, onSubmit, jobImport, resumeStat
     if (!fieldErrors) {
       return;
     }
-    for (const [field, message] of Object.entries(fieldErrors) as [keyof StartInterviewFormValues, string][]) {
+    for (const [field, message] of Object.entries(fieldErrors) as [
+      keyof StartInterviewFormValues,
+      string,
+    ][]) {
       form.setError(field, { message }, { shouldFocus: true });
     }
   });
@@ -135,9 +191,20 @@ export function InterviewConfigForm({ isPending, onSubmit, jobImport, resumeStat
   const summaryItems = [
     { label: "Role", value: role ? ROLE_LABELS[role] : notChosen },
     { label: "Level", value: level ? LEVEL_LABELS[level] : notChosen },
-    { label: "Style", value: interviewType ? INTERVIEW_TYPE_LABELS[interviewType] : notChosen },
-    { label: "Length", value: durationMinutes ? formatDurationMinutes(durationMinutes) : notChosen },
-    { label: "Job description", value: jobDescription?.trim() ? "Added" : notChosen },
+    {
+      label: "Style",
+      value: interviewType ? INTERVIEW_TYPE_LABELS[interviewType] : notChosen,
+    },
+    {
+      label: "Length",
+      value: durationMinutes
+        ? formatDurationMinutes(durationMinutes)
+        : notChosen,
+    },
+    {
+      label: "Job description",
+      value: jobDescription?.trim() ? "Added" : notChosen,
+    },
     { label: "Résumé", value: useProfile ? "Used" : notChosen },
   ];
 
@@ -145,8 +212,17 @@ export function InterviewConfigForm({ isPending, onSubmit, jobImport, resumeStat
     // Form plus a sticky summary from `xl` (the sidebar takes ~16rem); stacked, form first, below that.
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
       {/* @container: the grid follows the form column's width (which the sidebar and summary panel squeeze), not the viewport. */}
-      <form id={formId} noValidate onSubmit={submit} aria-busy={isBusy} className="@container min-w-0">
-        <FieldSet disabled={isBusy} className="grid min-w-0 gap-6 @2xl:grid-cols-2">
+      <form
+        id={formId}
+        noValidate
+        onSubmit={submit}
+        aria-busy={isBusy}
+        className="@container min-w-0"
+      >
+        <FieldSet
+          disabled={isBusy}
+          className="grid min-w-0 gap-6 @2xl:grid-cols-2"
+        >
           <SectionCard
             icon={BriefcaseIcon}
             title="Role & level"
@@ -233,7 +309,9 @@ export function InterviewConfigForm({ isPending, onSubmit, jobImport, resumeStat
               rows={5}
               className="min-h-32"
               register={form.register}
-              error={errors.job_description?.message ?? importer.jobDescriptionError}
+              error={
+                errors.job_description?.message ?? importer.jobDescriptionError
+              }
               onPaste={(event) => void importer.handlePaste(event)}
               busy={importer.isImportingPaste}
               description={
@@ -242,7 +320,8 @@ export function InterviewConfigForm({ isPending, onSubmit, jobImport, resumeStat
                   <span
                     className={cn(
                       "shrink-0 tabular-nums",
-                      jobDescriptionLength > JOB_DESCRIPTION_MAX_LENGTH && "text-destructive",
+                      jobDescriptionLength > JOB_DESCRIPTION_MAX_LENGTH &&
+                        "text-destructive",
                     )}
                   >
                     {jobDescriptionLength} / {JOB_DESCRIPTION_MAX_LENGTH}
@@ -251,7 +330,10 @@ export function InterviewConfigForm({ isPending, onSubmit, jobImport, resumeStat
               }
             />
             {/* Always rendered (empty when hidden), so screen readers announce the note when it appears. */}
-            <p role="status" className="-mt-4 text-xs text-muted-foreground empty:hidden">
+            <p
+              role="status"
+              className="-mt-4 text-xs text-muted-foreground empty:hidden"
+            >
               {importer.showTruncatedNote ? JOB_IMPORT_TRUNCATED_MESSAGE : null}
             </p>
           </SectionCard>
@@ -278,13 +360,33 @@ export function InterviewConfigForm({ isPending, onSubmit, jobImport, resumeStat
                 {resumeStatus === "missing" && (
                   <>
                     {SETUP_RESUME_COPY.missing}{" "}
-                    <Link href={RESUME_ROUTE} className="font-medium text-primary-text underline underline-offset-4">
+                    <Link
+                      href={RESUME_ROUTE}
+                      className="font-medium text-primary-text underline underline-offset-4"
+                    >
                       {SETUP_RESUME_COPY.uploadLink}
                     </Link>
                   </>
                 )}
               </p>
             )}
+          </SectionCard>
+
+          <SectionCard
+            icon={ListChecksIcon}
+            title={SETUP_FORMAT_HINT_COPY.title}
+            description={SETUP_FORMAT_HINT_COPY.description}
+            badge={<Badge variant="outline">Optional</Badge>}
+            className="@2xl:col-span-2"
+          >
+            <CheckBoxFieldWithDescription
+              name="show_format_hint"
+              control={form.control}
+              checkboxLabel={SETUP_FORMAT_HINT_COPY.toggleLabel}
+              description={SETUP_FORMAT_HINT_COPY.toggleDescription}
+              disabled={isBusy}
+              error={errors.show_format_hint?.message}
+            />
           </SectionCard>
         </FieldSet>
       </form>
@@ -298,12 +400,17 @@ export function InterviewConfigForm({ isPending, onSubmit, jobImport, resumeStat
             <CardTitle>
               <h2 className="text-base font-semibold">Summary</h2>
             </CardTitle>
-            <CardDescription>Check your choices before you start.</CardDescription>
+            <CardDescription>
+              Check your choices before you start.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <dl className="grid gap-3 text-sm">
               {summaryItems.map((item) => (
-                <div key={item.label} className="flex items-baseline justify-between gap-4">
+                <div
+                  key={item.label}
+                  className="flex items-baseline justify-between gap-4"
+                >
                   <dt className="text-muted-foreground">{item.label}</dt>
                   <dd className="text-right font-medium">{item.value}</dd>
                 </div>
@@ -311,16 +418,33 @@ export function InterviewConfigForm({ isPending, onSubmit, jobImport, resumeStat
             </dl>
           </CardContent>
           <CardFooter className="flex-col items-stretch gap-3">
-            <Button type="submit" form={formId} size="lg" className="h-11 w-full" disabled={isBusy}>
-              {isStarting && <Loader2Icon aria-hidden className="animate-spin motion-reduce:animate-none" />}
+            <Button
+              type="submit"
+              form={formId}
+              size="lg"
+              className="h-11 w-full"
+              disabled={isBusy}
+            >
+              {isStarting && (
+                <Loader2Icon
+                  aria-hidden
+                  className="animate-spin motion-reduce:animate-none"
+                />
+              )}
               {isStarting ? "Preparing your questions…" : "Start AI Interview"}
             </Button>
-            <p className="text-center text-xs text-muted-foreground">You can end the interview at any time.</p>
+            <p className="text-center text-xs text-muted-foreground">
+              You can end the interview at any time.
+            </p>
           </CardFooter>
         </Card>
       </aside>
       {/* Blocks the whole screen while it must wait: starting the interview, or importing the job description. */}
-      <LoadingOverlay open={loading !== null} title={loading?.title ?? ""} description={loading?.description} />
+      <LoadingOverlay
+        open={loading !== null}
+        title={loading?.title ?? ""}
+        description={loading?.description}
+      />
     </div>
   );
 }

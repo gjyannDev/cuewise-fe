@@ -7,7 +7,11 @@ import { Toggle } from "@/components/ui/toggle";
 import type { LevelSource } from "@/lib/media";
 
 import { TranscriptPanel } from "@/modules/interviews/components/transcript/TranscriptPanel";
-import { CONTROL_LABELS, SILENCE_HINT, SPEECH_BLOCKED_HINT } from "@/modules/interviews/constants";
+import {
+  CONTROL_LABELS,
+  SILENCE_HINT,
+  SPEECH_BLOCKED_HINT,
+} from "@/modules/interviews/constants";
 import type {
   InterviewerLine,
   InterviewSession,
@@ -43,6 +47,8 @@ type InterviewRoomProps = {
   /** The transcript beside the stage (desktop) or in a bottom drawer (phone); the control bar's toggle drives it. */
   transcriptOpen: boolean;
   onTranscriptOpenChange: (open: boolean) => void;
+  /** The question's format card (AF3a), shown under the stage while the candidate answers. */
+  formatHint?: ReactNode;
   /** Under the stage: the control bar while the interview runs, or a retry notice. */
   footer?: ReactNode;
   /**
@@ -72,6 +78,7 @@ export function InterviewRoom({
   canReplay,
   transcriptOpen,
   onTranscriptOpenChange,
+  formatHint,
   footer,
   closing,
   onJump,
@@ -80,11 +87,15 @@ export function InterviewRoom({
     <>
       {phase === "recording" && recording && (
         <div className="absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full whitespace-nowrap bg-destructive px-3 py-1.5 text-sm font-medium text-destructive-foreground shadow-md">
-          <span aria-hidden className="size-2 rounded-full bg-current motion-safe:animate-pulse" />
+          <span
+            aria-hidden
+            className="size-2 rounded-full bg-current motion-safe:animate-pulse"
+          />
           <span>Recording</span>
           {/* Not announced every second: the status region already said "Recording". */}
           <span role="timer" aria-live="off" className="tabular-nums">
-            {formatClock(recording.elapsed)} / {formatClock(recording.maxSeconds)}
+            {formatClock(recording.elapsed)} /{" "}
+            {formatClock(recording.maxSeconds)}
           </span>
           {recording.level && <LevelMeter source={recording.level} />}
         </div>
@@ -113,14 +124,24 @@ export function InterviewRoom({
         status: roomStatusLabel(phase, thinkingLabel),
         statusExtra: (
           <>
-            {blocked && <p className="text-xs text-muted-foreground">{SPEECH_BLOCKED_HINT}</p>}
-            {silent && phase === "recording" && <p className="text-sm font-medium text-destructive">{SILENCE_HINT}</p>}
+            {blocked && (
+              <p className="text-xs text-muted-foreground">
+                {SPEECH_BLOCKED_HINT}
+              </p>
+            )}
+            {silent && phase === "recording" && (
+              <p className="text-sm font-medium text-destructive">
+                {SILENCE_HINT}
+              </p>
+            )}
           </>
         ),
         captions: latestInterviewerText(view.items),
         overlay,
       }}
-      camera={initials === undefined ? undefined : { stream: cameraStream, initials }}
+      camera={
+        initials === undefined ? undefined : { stream: cameraStream, initials }
+      }
       transcript={{
         panel: (
           <TranscriptPanel
@@ -136,6 +157,7 @@ export function InterviewRoom({
         open: transcriptOpen,
         onOpenChange: onTranscriptOpenChange,
       }}
+      formatHint={formatHint}
       footer={footer}
       closing={closing}
     />
