@@ -539,6 +539,48 @@ export const QUESTION_CATEGORY_LABELS: Record<
   behavioral: "Behavioral",
 };
 
+/** cuewise-be `QuestionType` and `FormatPart` (AF3): what the feedback's format breakdown names. */
+export const QUESTION_TYPES = [
+  "story",
+  "hypothetical",
+  "opinion",
+  "concept",
+  "design",
+] as const;
+export const FORMAT_PARTS = [
+  "context",
+  "action",
+  "result",
+  "obstacle",
+  "lesson",
+  "approach",
+  "steps",
+  "validation",
+  "point",
+  "reason",
+  "example",
+  "point_again",
+  "what",
+  "how",
+  "why_when",
+  "architecture",
+  "implementation",
+  "outcome",
+] as const;
+/** present: the quote is in the answers; missing: the answer lacks it; not_confirmed: the app could not match words. */
+export const PART_STATES = ["present", "missing", "not_confirmed"] as const;
+
+export const QUESTION_TYPE_LABELS: Record<
+  (typeof QUESTION_TYPES)[number],
+  string
+> = {
+  story: "Story",
+  hypothetical: "Hypothetical",
+  opinion: "Opinion",
+  concept: "Concept",
+  design: "Design",
+};
+
 /** A feedback row's life (cuewise-be `FeedbackStatus`): `generated` is final, `failed` can be posted again. */
 export const FEEDBACK_STATUSES = ["generating", "generated", "failed"] as const;
 

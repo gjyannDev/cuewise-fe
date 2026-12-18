@@ -5,6 +5,7 @@ import {
   DURATION_MINUTES,
   FEEDBACK_CRITERIA,
   FEEDBACK_STATUSES,
+  FORMAT_PARTS,
   HISTORY_PAGE_SIZES,
   HISTORY_SORT_COLUMNS,
   INTERVIEW_MODES,
@@ -13,8 +14,10 @@ import {
   JOB_PASTE_FORMATS,
   JOB_URL_MAX_LENGTH,
   LEVELS,
+  PART_STATES,
   QUESTION_CATEGORIES,
   QUESTION_KINDS,
+  QUESTION_TYPES,
   ROLES,
   SCORE_MAX,
   SCORE_MIN,
@@ -43,7 +46,9 @@ export const startInterviewFormSchema = z.object({
   role: roleSchema,
   level: levelSchema,
   interview_type: interviewTypeSchema,
-  duration_minutes: z.literal(DURATION_MINUTES, { error: durationMinutesMessage }),
+  duration_minutes: z.literal(DURATION_MINUTES, {
+    error: durationMinutesMessage,
+  }),
   job_description: z
     .string()
     .trim()
@@ -65,7 +70,9 @@ export const startInterviewFormSchema = z.object({
 export const customInterviewFormSchema = z.object({
   role: roleSchema,
   level: levelSchema,
-  interview_type: z.enum(QUESTION_CATEGORIES, { error: "Choose an interview style" }),
+  interview_type: z.enum(QUESTION_CATEGORIES, {
+    error: "Choose an interview style",
+  }),
   questions: z.string().transform((text, ctx) => {
     const lines = cleanQuestionLines(text);
     const message = getQuestionsError(lines);
@@ -264,6 +271,23 @@ export const feedbackQuestionSchema = z.object({
       reason: z.string(),
     }),
   ),
+  // AF3: absent or null for an untyped question and for feedback stored before the format breakdown.
+  question_type: z.enum(QUESTION_TYPES).nullish(),
+  // The type's parts in order. Labels, the missing sentence and the tip are the backend's own wording.
+  format_parts: z
+    .array(
+      z.object({
+        part: z.enum(FORMAT_PARTS),
+        label: z.string(),
+        state: z.enum(PART_STATES),
+        // Only for a present part: the candidate's own words, verified by cuewise-be.
+        quote: z.string().nullable(),
+        // Only for a missing part: one plain sentence on what the answer lacked.
+        note: z.string().nullable(),
+      }),
+    )
+    .nullish(),
+  lens_tip: z.string().nullish(),
 });
 
 /**

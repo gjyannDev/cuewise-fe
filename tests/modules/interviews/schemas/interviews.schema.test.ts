@@ -918,3 +918,75 @@ describe("feedbackSchema (GET and POST /interviews/{id}/feedback)", () => {
     ).toBe(false);
   });
 });
+
+describe("feedbackSchema format breakdown (AF3, AC15)", () => {
+  const typed = {
+    question_type: "hypothetical",
+    format_parts: [
+      {
+        part: "approach",
+        label: "Approach",
+        state: "present",
+        quote: "I would first look at the error rate",
+        note: null,
+      },
+      {
+        part: "validation",
+        label: "Validation",
+        state: "missing",
+        quote: null,
+        note: "The answer does not say how you would check it worked.",
+      },
+      {
+        part: "steps",
+        label: "Steps",
+        state: "not_confirmed",
+        quote: null,
+        note: null,
+      },
+    ],
+    lens_tip: null,
+  } as const;
+  const parse = (extra: Record<string, unknown>) =>
+    feedbackSchema.safeParse(
+      feedback({ questions: [{ ...feedbackQuestion(), ...extra } as never] }),
+    );
+
+  it("parses a question with the type, its parts and the tip", () => {
+    const result = parse({ ...typed, lens_tip: "Name the obstacle you met." });
+
+    expect(result.success).toBe(true);
+    expect(
+      result.data?.questions[0]?.format_parts?.map((p) => p.state),
+    ).toEqual(["present", "missing", "not_confirmed"]);
+    expect(result.data?.questions[0]?.lens_tip).toBe(
+      "Name the obstacle you met.",
+    );
+  });
+
+  it("parses a question without the new fields (feedback from before AF3)", () => {
+    expect(feedbackSchema.safeParse(feedback()).success).toBe(true);
+  });
+
+  it("parses nulls for an untyped question", () => {
+    expect(
+      parse({ question_type: null, format_parts: null, lens_tip: null })
+        .success,
+    ).toBe(true);
+  });
+
+  it("rejects an unknown part state, part or question type", () => {
+    const badState = {
+      ...typed,
+      format_parts: [{ ...typed.format_parts[0], state: "maybe" }],
+    };
+    const badPart = {
+      ...typed,
+      format_parts: [{ ...typed.format_parts[0], part: "banana" }],
+    };
+
+    expect(parse(badState).success).toBe(false);
+    expect(parse(badPart).success).toBe(false);
+    expect(parse({ ...typed, question_type: "riddle" }).success).toBe(false);
+  });
+});
