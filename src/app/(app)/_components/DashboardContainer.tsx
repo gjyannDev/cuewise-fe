@@ -11,7 +11,10 @@ import { DashboardMetrics } from "@/modules/interviews/components/dashboard/Dash
 import { FeedbackSnapshotCard } from "@/modules/interviews/components/dashboard/FeedbackSnapshotCard";
 import { RecentInterviewsCard } from "@/modules/interviews/components/dashboard/RecentInterviewsCard";
 import { DASHBOARD_COPY } from "@/modules/interviews/constants";
-import { type SectionStatus, useDashboardOverview } from "@/modules/interviews/hooks/use-dashboard-overview";
+import {
+  type SectionStatus,
+  useDashboardOverview,
+} from "@/modules/interviews/hooks/use-dashboard-overview";
 import { useFeedbackQuery } from "@/modules/interviews/queries/interviews.queries";
 import { getFeedbackSnapshot } from "@/modules/interviews/utils/dashboard.utils";
 import { RESUME_ROUTE } from "@/modules/profile/constants";
@@ -27,7 +30,9 @@ export function DashboardContainer() {
   const overview = useDashboardOverview();
   const profile = useProfileQuery();
   const latest = overview.latestCompleted;
-  const feedback = useFeedbackQuery(latest?.id);
+  // A drill has no feedback to read (EC18): no request, and the card links its summary instead.
+  const latestIsDrill = latest?.practice_style === "drill";
+  const feedback = useFeedbackQuery(latestIsDrill ? undefined : latest?.id);
 
   // Only a confirmed "no résumé": while loading or after an error, a missing nudge beats a wrong one.
   const nudge = profile.data === null && (
@@ -52,7 +57,10 @@ export function DashboardContainer() {
     return (
       <div className="grid gap-6 lg:grid-cols-3">
         <div className={cn(nudge ? "lg:col-span-2" : "lg:col-span-3")}>
-          <ContinueInterviewCard status="success" onRetry={overview.retryRecent} />
+          <ContinueInterviewCard
+            status="success"
+            onRetry={overview.retryRecent}
+          />
         </div>
         {nudge}
       </div>
@@ -60,12 +68,20 @@ export function DashboardContainer() {
   }
 
   // Hidden once it's known there is no completed interview; shown (loading or failed) until then.
-  const showFeedback = overview.completedStatus !== "success" || overview.completedCount > 0;
+  const showFeedback =
+    overview.completedStatus !== "success" || overview.completedCount > 0;
   let feedbackStatus: SectionStatus = overview.completedStatus;
-  if (feedbackStatus === "success") {
-    feedbackStatus = feedback.isPending ? "pending" : feedback.data === undefined ? "error" : "success";
+  if (feedbackStatus === "success" && !latestIsDrill) {
+    feedbackStatus = feedback.isPending
+      ? "pending"
+      : feedback.data === undefined
+        ? "error"
+        : "success";
   }
-  const retryFeedback = overview.completedStatus === "error" ? overview.retryCompleted : () => void feedback.refetch();
+  const retryFeedback =
+    overview.completedStatus === "error"
+      ? overview.retryCompleted
+      : () => void feedback.refetch();
 
   return (
     <div className="flex flex-col gap-6">
@@ -81,7 +97,11 @@ export function DashboardContainer() {
           <FeedbackSnapshotCard
             status={feedbackStatus}
             interview={latest}
-            snapshot={feedback.data === undefined ? undefined : getFeedbackSnapshot(feedback.data)}
+            snapshot={
+              feedback.data === undefined
+                ? undefined
+                : getFeedbackSnapshot(feedback.data)
+            }
             onRetry={retryFeedback}
           />
         )}

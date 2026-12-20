@@ -8,6 +8,17 @@ import { feedbackQuestion } from "@tests/helpers/interviews";
 
 afterEach(cleanup);
 
+type Question = ReturnType<typeof feedbackQuestion>;
+
+/** The feedback page's use: the question's own fields. */
+const Breakdown = ({ question }: { question: Question }) => (
+  <FeedbackFormatBreakdown
+    type={question.question_type}
+    parts={question.format_parts}
+    tip={question.lens_tip}
+  />
+);
+
 const QUOTE = "I would first look at the error rate";
 const SENTENCE = "The answer does not say how you would check it worked.";
 
@@ -41,7 +52,7 @@ const typed = feedbackQuestion({
 
 describe("FeedbackFormatBreakdown", () => {
   it("shows the type line with each part and its state in words, not by colour alone", () => {
-    render(<FeedbackFormatBreakdown question={typed} />);
+    render(<Breakdown question={typed} />);
 
     const line = screen.getByTestId("format-line");
     expect(line.textContent).toContain("Hypothetical");
@@ -52,7 +63,7 @@ describe("FeedbackFormatBreakdown", () => {
   });
 
   it("shows the quote only under a present part", () => {
-    render(<FeedbackFormatBreakdown question={typed} />);
+    render(<Breakdown question={typed} />);
 
     expect(screen.getAllByText(new RegExp(QUOTE))).toHaveLength(1);
     const item = screen.getByRole("listitem", { name: /Approach/ });
@@ -60,7 +71,7 @@ describe("FeedbackFormatBreakdown", () => {
   });
 
   it("shows the fixed sentence under a missing part and a neutral line for not confirmed", () => {
-    render(<FeedbackFormatBreakdown question={typed} />);
+    render(<Breakdown question={typed} />);
 
     expect(
       within(screen.getByRole("listitem", { name: /Validation/ })).getByText(
@@ -76,9 +87,7 @@ describe("FeedbackFormatBreakdown", () => {
 
   it("shows the tip when there is one", () => {
     render(
-      <FeedbackFormatBreakdown
-        question={{ ...typed, lens_tip: "Name the obstacle you met." }}
-      />,
+      <Breakdown question={{ ...typed, lens_tip: "Name the obstacle you met." }} />,
     );
 
     expect(screen.getByText("Name the obstacle you met.")).toBeTruthy();
@@ -86,7 +95,7 @@ describe("FeedbackFormatBreakdown", () => {
 
   it("shows only the type for a typed question that has no parts (blank or failed marking)", () => {
     const { container } = render(
-      <FeedbackFormatBreakdown
+      <Breakdown
         question={feedbackQuestion({
           question_type: "story",
           format_parts: null,
@@ -100,10 +109,38 @@ describe("FeedbackFormatBreakdown", () => {
 
   it("renders nothing for an untyped question or feedback from before AF3 (EC16)", () => {
     const { container } = render(
-      <FeedbackFormatBreakdown question={feedbackQuestion()} />,
+      <Breakdown question={feedbackQuestion()} />,
     );
 
     expect(container.firstChild).toBeNull();
+  });
+});
+
+describe("FeedbackFormatBreakdown before and after (AF4b AC9)", () => {
+  const parts = typed.format_parts ?? [];
+
+  it("says what each part was on the attempt before", () => {
+    render(
+      <FeedbackFormatBreakdown
+        type="hypothetical"
+        parts={parts}
+        tip={null}
+        previousParts={[
+          { ...parts[0], state: "missing", quote: null },
+          parts[1],
+          parts[2],
+        ]}
+      />,
+    );
+
+    expect(within(screen.getByRole("listitem", { name: /Approach/ })).getByText("(was missing)")).toBeTruthy();
+    expect(within(screen.getByRole("listitem", { name: /Validation/ })).getByText("(same as last time)")).toBeTruthy();
+  });
+
+  it("shows no comparison without a previous attempt", () => {
+    render(<FeedbackFormatBreakdown type="hypothetical" parts={parts} tip={null} />);
+
+    expect(screen.queryAllByTestId("part-change")).toHaveLength(0);
   });
 });
 

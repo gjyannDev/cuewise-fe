@@ -124,6 +124,8 @@ const session: Interview["session"] = {
   show_format_hint: false,
   use_profile: false,
   mode: "generated",
+  practice_style: "interview",
+  drill_type: null,
   status: "in_progress",
   created_at: "2026-10-28T09:00:00Z",
 };

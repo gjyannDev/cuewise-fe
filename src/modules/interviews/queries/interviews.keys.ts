@@ -15,6 +15,12 @@ export const interviewKeys = {
   // Under detail(id): invalidating the interview also refetches its conversation.
   messages: (id: string) => [...interviewKeys.detail(id), "messages"] as const,
   answer: (id: string) => [...interviewKeys.detail(id), "answer"] as const,
+  // Under detail(id), like the interview itself: a resync that invalidates the interview refetches the drill too.
+  drill: (id: string) => [...interviewKeys.detail(id), "drill"] as const,
+  startDrill: () => [...interviewKeys.all, "start", "drill"] as const,
+  drillAttempt: (id: string) =>
+    [...interviewKeys.drill(id), "attempt"] as const,
+  drillNext: (id: string) => [...interviewKeys.drill(id), "next"] as const,
   transcribe: (id: string) =>
     [...interviewKeys.detail(id), "transcribe"] as const,
   liveToken: (id: string) =>

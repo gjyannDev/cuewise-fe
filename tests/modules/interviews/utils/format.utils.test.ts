@@ -6,6 +6,7 @@ import {
   formatClock,
   formatInterviewCount,
   formatInterviewDate,
+  formatInterviewKind,
   formatInterviewLength,
   formatInterviewTitle,
   formatLobbySummary,
@@ -18,6 +19,22 @@ describe("formatInterviewTitle", () => {
   it("names the interview the way you'd say it out loud", () => {
     expect(formatInterviewTitle({ level: "junior", role: "backend" })).toBe("Junior Backend interview");
     expect(formatInterviewTitle({ level: "mid", role: "fullstack" })).toBe("Mid-level Full-stack interview");
+  });
+});
+
+describe("a drill's title and kind (AF4b AC14)", () => {
+  it("names a drill by its format instead of calling it an interview", () => {
+    const drill = { level: "junior", role: "backend", practice_style: "drill", drill_type: "hypothetical" } as const;
+
+    expect(formatInterviewTitle(drill)).toBe("Junior Backend Hypothetical practice");
+    expect(formatInterviewKind({ interview_type: "technical", ...drill })).toBe("Hypothetical practice");
+  });
+
+  it("keeps the interview wording for an interview", () => {
+    const interview = { level: "mid", role: "frontend", practice_style: "interview", drill_type: null } as const;
+
+    expect(formatInterviewTitle(interview)).toBe("Mid-level Frontend interview");
+    expect(formatInterviewKind({ interview_type: "mixed", ...interview })).toBe("Mixed");
   });
 });
 

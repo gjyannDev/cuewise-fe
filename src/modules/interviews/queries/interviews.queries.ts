@@ -1,4 +1,10 @@
-import { keepPreviousData, skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 
 import { ANSWER_TIMEOUT_MS, FEEDBACK_POLL_MS } from "../constants";
@@ -7,6 +13,7 @@ import type {
   AnswerOutcome,
   AnswerRequest,
   AnswerStreamEvent,
+  DrillRequest,
   Feedback,
   Interview,
   InterviewListParams,
@@ -15,8 +22,14 @@ import type {
   StartInterviewRequest,
   Transcript,
 } from "../types/interviews.types";
-import { appendAnswerTurn, getAnswerErrorResult } from "../utils/transcript.utils";
-import { FeedbackLostError, getFeedbackErrorResult } from "../utils/feedback.utils";
+import {
+  appendAnswerTurn,
+  getAnswerErrorResult,
+} from "../utils/transcript.utils";
+import {
+  FeedbackLostError,
+  getFeedbackErrorResult,
+} from "../utils/feedback.utils";
 import { AnswerStreamError } from "../utils/stream.utils";
 import { interviewKeys } from "./interviews.keys";
 
@@ -25,7 +38,8 @@ export function useStartInterviewMutation() {
 
   return useMutation({
     mutationKey: interviewKeys.start(),
-    mutationFn: (params: StartInterviewRequest) => interviewsService.start(params),
+    mutationFn: (params: StartInterviewRequest) =>
+      interviewsService.start(params),
     onSuccess,
   });
 }
@@ -36,7 +50,8 @@ export function useStartCustomInterviewMutation() {
 
   return useMutation({
     mutationKey: interviewKeys.startCustom(),
-    mutationFn: (params: StartCustomInterviewRequest) => interviewsService.startCustom(params),
+    mutationFn: (params: StartCustomInterviewRequest) =>
+      interviewsService.startCustom(params),
     onSuccess,
   });
 }
@@ -46,10 +61,72 @@ function useOnInterviewStarted() {
 
   // The response is the full interview, so the session view renders from the cache without a GET.
   return (interview: Interview) => {
-    queryClient.setQueryData(interviewKeys.detail(interview.session.id), interview);
+    queryClient.setQueryData(
+      interviewKeys.detail(interview.session.id),
+      interview,
+    );
     // Starting abandons the previous in-progress interview and adds a row: the history is out of date.
     void queryClient.invalidateQueries({ queryKey: interviewKeys.lists() });
   };
+}
+
+/** A drill's start (AF4a): the first question comes back with the session, like any start. */
+export function useStartDrillMutation() {
+  const onSuccess = useOnInterviewStarted();
+
+  return useMutation({
+    mutationKey: interviewKeys.startDrill(),
+    mutationFn: (params: DrillRequest) => interviewsService.startDrill(params),
+    onSuccess,
+  });
+}
+
+/** The drill as it stands (resume and summary). Pass no id to keep it idle (an interview has no drill to read). */
+export function useDrillQuery(id: string | undefined) {
+  return useQuery({
+    queryKey: interviewKeys.drill(id ?? ""),
+    queryFn: id ? () => interviewsService.getDrill(id) : skipToken,
+  });
+}
+
+/**
+ * One marked attempt. The reply is for the screen to show; the stored drill (its attempts, attempts left) and the
+ * history row (`answered_count`) are now out of date. Failures go to the caller (`getDrillErrorResult` decides).
+ */
+export function useDrillAttemptMutation(id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationKey: interviewKeys.drillAttempt(id),
+    mutationFn: (params: AnswerRequest) =>
+      interviewsService.attemptDrill(id, params),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: interviewKeys.drill(id) });
+      void queryClient.invalidateQueries({ queryKey: interviewKeys.lists() });
+    },
+  });
+}
+
+/**
+ * Moves the drill on. The reply is the whole interview (its `current_question` is null once the last question is
+ * done), so the cache takes it without a GET; the conversation gains the new question, and the drill and the history
+ * row change too.
+ */
+export function useDrillNextMutation(id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationKey: interviewKeys.drillNext(id),
+    mutationFn: () => interviewsService.nextDrill(id),
+    onSuccess: (interview) => {
+      queryClient.setQueryData(interviewKeys.detail(id), interview);
+      void queryClient.invalidateQueries({
+        queryKey: interviewKeys.messages(id),
+      });
+      void queryClient.invalidateQueries({ queryKey: interviewKeys.drill(id) });
+      void queryClient.invalidateQueries({ queryKey: interviewKeys.lists() });
+    },
+  });
 }
 
 /**
@@ -67,7 +144,8 @@ export function useImportJobUrlMutation() {
 export function useImportJobTextMutation() {
   return useMutation({
     mutationKey: interviewKeys.importJobText(),
-    mutationFn: (request: JobTextRequest) => interviewsService.importJobText(request),
+    mutationFn: (request: JobTextRequest) =>
+      interviewsService.importJobText(request),
   });
 }
 
@@ -91,7 +169,8 @@ export function useInterviewQuery(id: string | undefined) {
 /** Marks an interview stale and refetches it if shown (e.g. after the live-token route says it is no longer in progress). */
 export function useRefetchInterview(id: string) {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: interviewKeys.detail(id) });
+  return () =>
+    queryClient.invalidateQueries({ queryKey: interviewKeys.detail(id) });
 }
 
 /**
@@ -108,7 +187,9 @@ export function useReadInterviewStatus(id: string) {
       staleTime: 0,
       retry: false,
     });
-    return interview.session.status === "completed" ? "completed" : "in-progress";
+    return interview.session.status === "completed"
+      ? "completed"
+      : "in-progress";
   }, [queryClient, id]);
 }
 
@@ -120,9 +201,16 @@ export function useReadInterviewStatus(id: string) {
 export function useRefreshInterview(id: string) {
   const queryClient = useQueryClient();
   return useCallback(async (): Promise<"completed" | "in-progress"> => {
-    await queryClient.invalidateQueries({ queryKey: interviewKeys.detail(id) }, { throwOnError: true });
-    const interview = queryClient.getQueryData<Interview>(interviewKeys.detail(id));
-    return interview?.session.status === "completed" ? "completed" : "in-progress";
+    await queryClient.invalidateQueries(
+      { queryKey: interviewKeys.detail(id) },
+      { throwOnError: true },
+    );
+    const interview = queryClient.getQueryData<Interview>(
+      interviewKeys.detail(id),
+    );
+    return interview?.session.status === "completed"
+      ? "completed"
+      : "in-progress";
   }, [queryClient, id]);
 }
 
@@ -144,10 +232,14 @@ type AnswerStreamOptions = {
  * the same update a full reply used to make. Leaving the screen cancels the request (cuewise-be then stops its LLM
  * call) and nothing is written; the browser's own time budget runs out like a dropped connection.
  */
-export function useAnswerInterviewMutation(id: string, { onEvent }: AnswerStreamOptions) {
+export function useAnswerInterviewMutation(
+  id: string,
+  { onEvent }: AnswerStreamOptions,
+) {
   const queryClient = useQueryClient();
   // detail(id) is a prefix of messages(id), so this covers the interview and its conversation.
-  const cancelFetches = () => queryClient.cancelQueries({ queryKey: interviewKeys.detail(id) });
+  const cancelFetches = () =>
+    queryClient.cancelQueries({ queryKey: interviewKeys.detail(id) });
   const leave = useRef<AbortController | null>(null);
   const onEventRef = useRef(onEvent);
   useEffect(() => {
@@ -161,7 +253,10 @@ export function useAnswerInterviewMutation(id: string, { onEvent }: AnswerStream
    * moved past the question, it did: reload the conversation and report `recovered`. Otherwise rethrow; the screen
    * says the send couldn't be confirmed, and a resend either succeeds or gets a 409 that resyncs.
    */
-  async function recover(error: unknown, { question_id }: AnswerRequest): Promise<AnswerOutcome> {
+  async function recover(
+    error: unknown,
+    { question_id }: AnswerRequest,
+  ): Promise<AnswerOutcome> {
     const interview = await queryClient.fetchQuery({
       queryKey: interviewKeys.detail(id),
       queryFn: () => interviewsService.get(id),
@@ -171,13 +266,22 @@ export function useAnswerInterviewMutation(id: string, { onEvent }: AnswerStream
     if (interview.current_question?.id === question_id) {
       throw error;
     }
-    await queryClient.invalidateQueries({ queryKey: interviewKeys.messages(id) });
+    await queryClient.invalidateQueries({
+      queryKey: interviewKeys.messages(id),
+    });
     return { kind: "recovered" };
   }
 
-  async function streamTurn(params: AnswerRequest, signal: AbortSignal): Promise<AnswerOutcome> {
+  async function streamTurn(
+    params: AnswerRequest,
+    signal: AbortSignal,
+  ): Promise<AnswerOutcome> {
     try {
-      for await (const event of interviewsService.answerStream(id, params, signal)) {
+      for await (const event of interviewsService.answerStream(
+        id,
+        params,
+        signal,
+      )) {
         onEventRef.current(event);
         if (event.event === "done") {
           return { kind: "answered", response: event.data };
@@ -201,7 +305,10 @@ export function useAnswerInterviewMutation(id: string, { onEvent }: AnswerStream
     mutationFn: async (params: AnswerRequest): Promise<AnswerOutcome> => {
       const controller = new AbortController();
       leave.current = controller;
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(ANSWER_TIMEOUT_MS)]);
+      const signal = AbortSignal.any([
+        controller.signal,
+        AbortSignal.timeout(ANSWER_TIMEOUT_MS),
+      ]);
       try {
         const outcome = await streamTurn(params, signal);
         // A `done` that raced the unmount: the screen is gone, so nothing is written.
@@ -238,14 +345,17 @@ export function useAnswerInterviewMutation(id: string, { onEvent }: AnswerStream
         session: response.session,
         current_question: response.current_question,
       });
-      queryClient.setQueryData<Transcript>(interviewKeys.messages(id), (transcript) =>
-        appendAnswerTurn(transcript, request, response),
+      queryClient.setQueryData<Transcript>(
+        interviewKeys.messages(id),
+        (transcript) => appendAnswerTurn(transcript, request, response),
       );
     },
     // Answered elsewhere, completed, or gone: refetch so the screen shows what the backend says is current.
     onError: (error) => {
       if (getAnswerErrorResult(error).kind === "resync") {
-        return queryClient.invalidateQueries({ queryKey: interviewKeys.detail(id) });
+        return queryClient.invalidateQueries({
+          queryKey: interviewKeys.detail(id),
+        });
       }
     },
   });
@@ -260,7 +370,8 @@ export function useFeedbackQuery(id: string | undefined) {
   return useQuery({
     queryKey: interviewKeys.feedback(id ?? ""),
     queryFn: id ? () => interviewsService.getFeedback(id) : skipToken,
-    refetchInterval: (query) => (query.state.data?.status === "generating" ? FEEDBACK_POLL_MS : false),
+    refetchInterval: (query) =>
+      query.state.data?.status === "generating" ? FEEDBACK_POLL_MS : false,
   });
 }
 
@@ -296,7 +407,10 @@ export function useGenerateFeedbackMutation(id: string) {
       }
     },
     onSuccess: (feedback) => {
-      queryClient.setQueryData<Feedback | null>(interviewKeys.feedback(id), feedback);
+      queryClient.setQueryData<Feedback | null>(
+        interviewKeys.feedback(id),
+        feedback,
+      );
     },
   });
 }

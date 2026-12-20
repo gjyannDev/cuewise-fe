@@ -15,6 +15,7 @@ import {
   JOB_URL_MAX_LENGTH,
   LEVELS,
   PART_STATES,
+  PRACTICE_STYLES,
   QUESTION_CATEGORIES,
   QUESTION_KINDS,
   QUESTION_TYPES,
@@ -138,6 +139,9 @@ const sessionSchema = z.object({
   // Whether Join now shows each question's format card (AF3a). Chosen at setup, never changed after.
   show_format_hint: z.boolean(),
   mode: z.enum(INTERVIEW_MODES),
+  // AF4a: `interview` for every realistic interview; a drill has its one type.
+  practice_style: z.enum(PRACTICE_STYLES),
+  drill_type: z.enum(QUESTION_TYPES).nullable(),
   status: z.enum(SESSION_STATUSES),
   created_at: z.string(),
 });
@@ -259,6 +263,17 @@ export const liveTokenResponseSchema = z.object({
 
 const criterionSchema = z.enum(FEEDBACK_CRITERIA);
 
+/** One part of a question type's format, as marked (feedback and a drill's attempts share it). The wording is the backend's own. */
+export const formatPartSchema = z.object({
+  part: z.enum(FORMAT_PARTS),
+  label: z.string(),
+  state: z.enum(PART_STATES),
+  // Only for a present part: the candidate's own words, verified by cuewise-be.
+  quote: z.string().nullable(),
+  // Only for a missing part: one plain sentence on what the answer lacked.
+  note: z.string().nullable(),
+});
+
 /** One main question's result. `scores` holds exactly its category's four criteria (cuewise-be checks that). */
 export const feedbackQuestionSchema = z.object({
   main_number: z.number().int(),
@@ -281,19 +296,7 @@ export const feedbackQuestionSchema = z.object({
   // AF3: absent or null for an untyped question and for feedback stored before the format breakdown.
   question_type: z.enum(QUESTION_TYPES).nullish(),
   // The type's parts in order. Labels, the missing sentence and the tip are the backend's own wording.
-  format_parts: z
-    .array(
-      z.object({
-        part: z.enum(FORMAT_PARTS),
-        label: z.string(),
-        state: z.enum(PART_STATES),
-        // Only for a present part: the candidate's own words, verified by cuewise-be.
-        quote: z.string().nullable(),
-        // Only for a missing part: one plain sentence on what the answer lacked.
-        note: z.string().nullable(),
-      }),
-    )
-    .nullish(),
+  format_parts: z.array(formatPartSchema).nullish(),
   lens_tip: z.string().nullish(),
 });
 
@@ -332,6 +335,8 @@ export const interviewListItemSchema = z.object({
   answered_count: z.number().int(),
   // A real timestamp, so formatting it can't fail while the table renders.
   created_at: z.iso.datetime({ offset: true }),
+  practice_style: z.enum(PRACTICE_STYLES),
+  drill_type: z.enum(QUESTION_TYPES).nullable(),
 });
 
 /** GET /interviews: one page of the user's interviews, newest first. `total` counts every match of the filter. */
@@ -340,4 +345,52 @@ export const interviewListSchema = z.object({
   total: z.number().int(),
   limit: z.number().int(),
   offset: z.number().int(),
+});
+
+/**
+ * The POST /interviews/drills body (AF4a): role, level and one question type. cuewise-be forbids extra keys and fixes
+ * the length and every other setting, so anything else is stripped here instead of sent.
+ */
+export const drillRequestSchema = z.object({
+  role: roleSchema,
+  level: levelSchema,
+  drill_type: z.enum(QUESTION_TYPES, { error: "Choose a format to practise" }),
+});
+
+/**
+ * POST /interviews/{id}/drill/attempts: one marked attempt. `parts` and `tip` are null when marking was not available
+ * (the attempt still counts); `previous_parts` is the attempt before, for the before/after view. The tip is fixed text
+ * chosen by cuewise-be, and no answer text ever comes back.
+ */
+export const drillAttemptSchema = z.object({
+  attempt_number: z.number().int(),
+  attempts_left: z.number().int(),
+  marked: z.boolean(),
+  parts: z.array(formatPartSchema).nullable(),
+  tip: z.string().nullable(),
+  previous_parts: z.array(formatPartSchema).nullable(),
+});
+
+const drillAttemptItemSchema = z.object({
+  attempt_number: z.number().int(),
+  marked: z.boolean(),
+  parts: z.array(formatPartSchema).nullable(),
+  tip: z.string().nullable(),
+});
+
+/**
+ * GET /interviews/{id}/drill: the drill as it stands, to resume it or show its summary. `best_attempt` is null when no
+ * attempt of that question was marked; `current_question` is null once the drill is completed.
+ */
+export const drillSchema = z.object({
+  session: sessionSchema,
+  current_question: questionSchema.nullable(),
+  questions: z.array(
+    z.object({
+      question: questionSchema,
+      attempts: z.array(drillAttemptItemSchema),
+      best_attempt: z.number().int().nullable(),
+      attempts_left: z.number().int(),
+    }),
+  ),
 });

@@ -1,9 +1,14 @@
+import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { useMutationCallbacks } from "@/hooks/use-mutation-callback";
 
-import { FEEDBACK_RATE_LIMIT_MESSAGE, FEEDBACK_STALL_MS, feedbackRoute } from "../constants";
-import { useFeedbackQuery, useGenerateFeedbackMutation } from "../queries/interviews.queries";
+import { FEEDBACK_RATE_LIMIT_MESSAGE, FEEDBACK_STALL_MS, feedbackRoute, interviewSessionRoute } from "../constants";
+import {
+  useFeedbackQuery,
+  useGenerateFeedbackMutation,
+  useInterviewQuery,
+} from "../queries/interviews.queries";
 import type { Feedback, FeedbackView } from "../types/interviews.types";
 import { getFeedbackErrorResult, getFeedbackView, shouldStartOnArrival } from "../utils/feedback.utils";
 
@@ -11,12 +16,23 @@ import { getFeedbackErrorResult, getFeedbackView, shouldStartOnArrival } from ".
  * The feedback page's state: which screen to show and the actions it offers. The closing card's `?start=1` is read
  * once, when the stored feedback has loaded: it starts a generation only if nothing is stored, and is then removed
  * from the URL so a reload or a shared link never generates. The container is keyed per interview.
+ * A drill has no feedback (AF4b): the interview is read first, nothing is requested for a drill, and the page moves to
+ * the drill's own screen (EC12, so an old feedback link never shows a feedback error).
  */
 export function useInterviewFeedback(id: string, startFlag: boolean) {
-  const stored = useFeedbackQuery(id);
+  const router = useRouter();
+  const interview = useInterviewQuery(id);
+  const practiceStyle = interview.data?.session.practice_style;
+  const stored = useFeedbackQuery(practiceStyle === "interview" ? id : undefined);
   const generation = useGenerateFeedbackMutation(id);
   const [stallElapsed, setStallElapsed] = useState(false);
   const arrivalHandled = useRef(false);
+
+  useEffect(() => {
+    if (practiceStyle === "drill") {
+      router.replace(interviewSessionRoute(id));
+    }
+  }, [practiceStyle, id, router]);
 
   const { buildCallbacks } = useMutationCallbacks({ entityName: "Feedback" });
   const rateLimitCallbacks = buildCallbacks("generate", "feedback", { errorMessage: FEEDBACK_RATE_LIMIT_MESSAGE });
@@ -64,7 +80,11 @@ export function useInterviewFeedback(id: string, startFlag: boolean) {
 
   const view = getFeedbackView({
     stored: stored.data,
-    queryError: stored.error ? getFeedbackErrorResult(stored.error) : undefined,
+    queryError: stored.error
+      ? getFeedbackErrorResult(stored.error)
+      : interview.error
+        ? getFeedbackErrorResult(interview.error)
+        : undefined,
     generateError: generation.error ? getFeedbackErrorResult(generation.error) : undefined,
     isGenerating: generation.isPending,
     startRequested: startFlag && stored.data === null && generation.isIdle,
@@ -92,8 +112,10 @@ export function useInterviewFeedback(id: string, startFlag: boolean) {
     retry: () => {
       if (generation.isError) {
         startGeneration();
-      } else {
+      } else if (interview.data) {
         void stored.refetch();
+      } else {
+        void interview.refetch();
       }
     },
   };

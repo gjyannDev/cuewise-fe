@@ -156,6 +156,103 @@ describe("useInterviewTurn", () => {
     expect(f.answer.send).not.toHaveBeenCalled();
   });
 
+  describe("a drill attempt (AF4b)", () => {
+    async function toReview(result: ReturnType<typeof renderTurn>["result"]) {
+      await toYourTurn(f, result);
+      act(() => result.current.answer());
+      act(() => result.current.stop());
+      await act(async () => result.current.onRecorded(CLIP, "stopped"));
+    }
+
+    it("a kept attempt hands the turn back on the same question, with nothing said and nothing unsent (AC9, AC11)", async () => {
+      const { result } = renderTurn(f);
+      await toReview(result);
+      f.voice.speakLines.mockClear();
+
+      press("Enter", { ctrlKey: true });
+      expect(result.current.state.phase).toBe("thinking");
+      await act(async () => f.sent.resolve({ kind: "kept" }));
+
+      expect(result.current.state.phase).toBe("your-turn");
+      expect(result.current.state.unsent).toBeNull();
+      expect(f.voice.speakLines).not.toHaveBeenCalled();
+      expect(result.current.canAnswer).toBe(true);
+    });
+
+    it("a failed attempt keeps the unsent answer so it can be sent again without recording (EC4)", async () => {
+      const { result } = renderTurn(f);
+      await toReview(result);
+
+      press("Enter", { ctrlKey: true });
+      await act(async () => f.sent.resolve({ kind: "failed" }));
+
+      expect(result.current.state.phase).toBe("review");
+      expect(result.current.state.unsent).toBe("My answer.");
+      expect(result.current.canSend).toBe(true);
+    });
+  });
+
+  describe("following the open question (AF4b, drills)", () => {
+    const NEXT = transcriptItem("question", Q2, 2);
+
+    function renderFollowing(follow: boolean) {
+      return renderHook(
+        ({ transcript }) =>
+          useInterviewTurn({
+            transcript,
+            voice: f.voice,
+            recorder: f.recorder,
+            answer: f.answer,
+            micSupported: true,
+            followQuestionChanges: follow,
+          }),
+        { initialProps: { transcript: [QUESTION] } },
+      );
+    }
+
+    it("speaks a new open question once the conversation shows it, even on the candidate's turn (AC12, EC2)", async () => {
+      const { result, rerender } = renderFollowing(true);
+      await toYourTurn(f, result);
+      f.voice.speakLines.mockClear();
+
+      rerender({ transcript: [QUESTION, NEXT] });
+
+      expect(f.voice.speakLines).toHaveBeenCalledWith([{ kind: "question", id: Q2 }]);
+      expect(result.current.state.phase).toBe("speaking");
+    });
+
+    it("drops what was being recorded or reviewed when the question moves on (EC2)", async () => {
+      const { result, rerender } = renderFollowing(true);
+      await toYourTurn(f, result);
+      act(() => result.current.answer());
+
+      rerender({ transcript: [QUESTION, NEXT] });
+
+      expect(f.recorder.cancel).toHaveBeenCalled();
+      expect(result.current.state.unsent).toBeNull();
+    });
+
+    it("leaves a realistic interview alone: a changed conversation is not spoken unasked", async () => {
+      const { result, rerender } = renderFollowing(false);
+      await toYourTurn(f, result);
+      f.voice.speakLines.mockClear();
+
+      rerender({ transcript: [QUESTION, NEXT] });
+
+      expect(f.voice.speakLines).not.toHaveBeenCalled();
+      expect(result.current.state.phase).toBe("your-turn");
+    });
+
+    it("says nothing before the candidate has joined (the lobby speaks on Join)", () => {
+      const { result, rerender } = renderFollowing(true);
+
+      rerender({ transcript: [QUESTION, NEXT] });
+
+      expect(f.voice.speakLines).not.toHaveBeenCalled();
+      expect(result.current.state.phase).toBe("lobby");
+    });
+  });
+
   it("a blocked microphone backs out of the recording and stops offering Answer (EC1)", async () => {
     const { result, rerender } = renderTurn(f);
     await toYourTurn(f, result);

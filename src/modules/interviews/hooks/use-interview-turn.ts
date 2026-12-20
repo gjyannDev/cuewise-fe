@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 
 import { useWarnBeforeUnload } from "@/hooks/use-warn-before-unload";
@@ -14,7 +20,13 @@ import type {
   TranscriptView,
   VoicePort,
 } from "../types/interviews.types";
-import { canAnswer, canReplay, canSend, initialRoomState, reduceRoomTurn } from "../utils/room.utils";
+import {
+  canAnswer,
+  canReplay,
+  canSend,
+  initialRoomState,
+  reduceRoomTurn,
+} from "../utils/room.utils";
 import { buildTranscriptView } from "../utils/transcript.utils";
 import { planSpokenLines } from "../utils/voice.utils";
 
@@ -45,6 +57,11 @@ type UseInterviewTurnOptions = {
   onRelease?: () => void;
   /** Moves focus after a turn change (never on page load). */
   onFocus?: (target: "send" | "answer") => void;
+  /**
+   * A drill: whenever the conversation's open question changes (a "next", or another tab moving the drill on), speak the
+   * new one, as a resync does. Off for an interview, whose turns change the question only through a send.
+   */
+  followQuestionChanges?: boolean;
 };
 
 /** Everything an effect may need, read at the moment it runs (effects run after awaits, long after their render). */
@@ -62,17 +79,28 @@ type EffectContext = {
   awaitingResync: { current: boolean };
 };
 
-const questionLine = (item: TranscriptItem | undefined): InterviewerLine | null =>
-  item ? { kind: "question", id: item.id } : null;
+const questionLine = (
+  item: TranscriptItem | undefined,
+): InterviewerLine | null => (item ? { kind: "question", id: item.id } : null);
 
-function finishSpeech(outcome: SpeechOutcome, dispatch: EffectContext["dispatch"]) {
+function finishSpeech(
+  outcome: SpeechOutcome,
+  dispatch: EffectContext["dispatch"],
+) {
   // `stopped` was on purpose (Answer, a replay, End): whatever stopped it already moved the turn on.
   if (outcome.end !== "stopped") {
-    dispatch({ type: "speechFinished", end: outcome.end, message: outcome.message });
+    dispatch({
+      type: "speechFinished",
+      end: outcome.end,
+      message: outcome.message,
+    });
   }
 }
 
-function handleSent(result: SendResult, { dispatch, awaitingResync }: EffectContext) {
+function handleSent(
+  result: SendResult,
+  { dispatch, awaitingResync }: EffectContext,
+) {
   switch (result.kind) {
     case "saved":
       dispatch({
@@ -80,6 +108,9 @@ function handleSent(result: SendResult, { dispatch, awaitingResync }: EffectCont
         lines: planSpokenLines(result.response),
         completed: result.response.current_question === null,
       });
+      return;
+    case "kept":
+      dispatch({ type: "attemptKept" });
       return;
     case "failed":
       dispatch({ type: "sendFailed", fieldError: result.fieldError });
@@ -101,10 +132,14 @@ function runRoomEffect(effect: RoomEffect, context: EffectContext) {
       voice.stop();
       return;
     case "speak":
-      void voice.speakLines(effect.lines).then((outcome) => finishSpeech(outcome, dispatch));
+      void voice
+        .speakLines(effect.lines)
+        .then((outcome) => finishSpeech(outcome, dispatch));
       return;
     case "replay":
-      void voice.replay(effect.line).then((outcome) => finishSpeech(outcome, dispatch));
+      void voice
+        .replay(effect.line)
+        .then((outcome) => finishSpeech(outcome, dispatch));
       return;
     case "startRecording":
       recorder.start();
@@ -120,14 +155,19 @@ function runRoomEffect(effect: RoomEffect, context: EffectContext) {
       transcribing.current?.abort();
       const controller = new AbortController();
       transcribing.current = controller;
-      void voice.transcribe(effect.recording, controller.signal).then((result) => {
-        if (controller.signal.aborted) return;
-        dispatch(
-          result.kind === "text"
-            ? { type: "transcribed", text: result.text }
-            : { type: "transcribeFailed", message: result.kind === "message" ? result.message : null },
-        );
-      });
+      void voice
+        .transcribe(effect.recording, controller.signal)
+        .then((result) => {
+          if (controller.signal.aborted) return;
+          dispatch(
+            result.kind === "text"
+              ? { type: "transcribed", text: result.text }
+              : {
+                  type: "transcribeFailed",
+                  message: result.kind === "message" ? result.message : null,
+                },
+          );
+        });
       return;
     }
     case "send": {
@@ -136,7 +176,9 @@ function runRoomEffect(effect: RoomEffect, context: EffectContext) {
         dispatch({ type: "sendFailed" });
         return;
       }
-      void answer.send(question, effect.text).then((result) => handleSent(result, context));
+      void answer
+        .send(question, effect.text)
+        .then((result) => handleSent(result, context));
       return;
     }
     case "releaseDevices":
@@ -157,7 +199,9 @@ function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return (
     target.isContentEditable ||
-    target.closest("input, textarea, select, button, a, [role='button'], [role='switch'], [role='checkbox']") !== null
+    target.closest(
+      "input, textarea, select, button, a, [role='button'], [role='switch'], [role='checkbox']",
+    ) !== null
   );
 }
 
@@ -174,31 +218,60 @@ export function useInterviewTurn({
   micSupported,
   onRelease,
   onFocus,
+  followQuestionChanges = false,
 }: UseInterviewTurnOptions) {
-  const [state, setState] = useState(() => initialRoomState({ micAvailable: micSupported }));
+  const [state, setState] = useState(() =>
+    initialRoomState({ micAvailable: micSupported }),
+  );
   const stateRef = useRef(state);
   const transcribing = useRef<AbortController | null>(null);
   const awaitingResync = useRef(false);
 
-  const openQuestion = buildTranscriptView(transcript, answer.viewOptions).openQuestion;
+  const openQuestion = buildTranscriptView(
+    transcript,
+    answer.viewOptions,
+  ).openQuestion;
   const view: TranscriptView = buildTranscriptView(transcript, {
     ...answer.viewOptions,
     unsent:
       state.unsent !== null && openQuestion
-        ? { questionId: openQuestion.question_id, text: state.unsent, fieldError: state.fieldError ?? undefined }
+        ? {
+            questionId: openQuestion.question_id,
+            text: state.unsent,
+            fieldError: state.fieldError ?? undefined,
+          }
         : undefined,
   });
 
-  const ports = useRef({ voice, recorder, answer, openQuestion, onRelease, onFocus });
+  const ports = useRef({
+    voice,
+    recorder,
+    answer,
+    openQuestion,
+    onRelease,
+    onFocus,
+  });
   useEffect(() => {
-    ports.current = { voice, recorder, answer, openQuestion, onRelease, onFocus };
+    ports.current = {
+      voice,
+      recorder,
+      answer,
+      openQuestion,
+      onRelease,
+      onFocus,
+    };
   });
 
   const dispatch = useCallback(function dispatch(event: RoomEvent) {
     const { state: next, effects } = reduceRoomTurn(stateRef.current, event);
     stateRef.current = next;
     setState(next);
-    const context: EffectContext = { ...ports.current, dispatch, transcribing, awaitingResync };
+    const context: EffectContext = {
+      ...ports.current,
+      dispatch,
+      transcribing,
+      awaitingResync,
+    };
     effects.forEach((effect) => runRoomEffect(effect, context));
   }, []);
 
@@ -208,13 +281,27 @@ export function useInterviewTurn({
     [dispatch],
   );
 
-  // A resynced or recovered send: once the refetched transcript shows the current question, say it (EC19).
+  // A resynced or recovered send: once the refetched transcript shows the current question, say it (EC19). A drill also
+  // says any question that appears while the candidate is in the room (a "next", another tab), not only after a send.
   const openId = openQuestion?.id;
+  const previousOpenId = useRef(openId);
   useEffect(() => {
-    if (!awaitingResync.current || stateRef.current.phase !== "thinking") return;
-    awaitingResync.current = false;
-    dispatch({ type: "resynced", current: questionLine(ports.current.openQuestion) });
-  }, [openId, dispatch]);
+    const moved = previousOpenId.current !== openId;
+    previousOpenId.current = openId;
+    const { phase } = stateRef.current;
+    if (awaitingResync.current && phase === "thinking") {
+      awaitingResync.current = false;
+      dispatch({
+        type: "resynced",
+        current: questionLine(ports.current.openQuestion),
+      });
+    } else if (followQuestionChanges && moved && openId !== undefined) {
+      dispatch({
+        type: "resynced",
+        current: questionLine(ports.current.openQuestion),
+      });
+    }
+  }, [openId, dispatch, followQuestionChanges]);
 
   // A recording that couldn't start (blocked, no mic, busy): back out, and stop offering Answer without a mic.
   const recorderError = recorder.error;
@@ -224,14 +311,24 @@ export function useInterviewTurn({
       dispatch({ type: "setMicAvailable", available: false });
     }
     dispatch({ type: "cancel" });
-    toast.error(recorderError === "failed" ? RECORDING_FAILED_MESSAGE : MIC_REQUIRED_MESSAGE);
+    toast.error(
+      recorderError === "failed"
+        ? RECORDING_FAILED_MESSAGE
+        : MIC_REQUIRED_MESSAGE,
+    );
   }, [recorderError, dispatch]);
 
   // Keyboard: Space records or stops, Esc cancels, Ctrl/Cmd+Enter sends (spec, Keyboard).
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const current = stateRef.current;
-      if (event.key === " " && !event.repeat && !event.ctrlKey && !event.metaKey && !isTypingTarget(event.target)) {
+      if (
+        event.key === " " &&
+        !event.repeat &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !isTypingTarget(event.target)
+      ) {
         if (current.phase === "recording") {
           event.preventDefault();
           dispatch({ type: "stop" });
@@ -241,7 +338,11 @@ export function useInterviewTurn({
         }
       } else if (event.key === "Escape" && current.phase === "recording") {
         dispatch({ type: "cancel" });
-      } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && canSend(current)) {
+      } else if (
+        event.key === "Enter" &&
+        (event.ctrlKey || event.metaKey) &&
+        canSend(current)
+      ) {
         event.preventDefault();
         dispatch({ type: "send" });
       }
@@ -290,6 +391,7 @@ export function useInterviewTurn({
     setMicAvailable,
     end: () => dispatch({ type: "end" }),
     /** The recorder's `onRecorded`: a finished (or empty) recording comes back into the turn. */
-    onRecorded: (recording: Blob | null, end: "stopped" | "limit") => dispatch({ type: "recorded", recording, end }),
+    onRecorded: (recording: Blob | null, end: "stopped" | "limit") =>
+      dispatch({ type: "recorded", recording, end }),
   };
 }

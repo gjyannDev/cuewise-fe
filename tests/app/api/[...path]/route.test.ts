@@ -196,6 +196,27 @@ describe("/api/[...path] forwarder", () => {
       45_000,
     ],
     ["POST", ["interviews"], 60_000],
+    ["POST", ["interviews", "drills"], 60_000],
+    [
+      "POST",
+      [
+        "interviews",
+        "0b7c2f4e-5d1a-4c3b-9e8f-1a2b3c4d5e6f",
+        "drill",
+        "attempts",
+      ],
+      45_000,
+    ],
+    [
+      "POST",
+      ["interviews", "0b7c2f4e-5d1a-4c3b-9e8f-1a2b3c4d5e6f", "drill", "next"],
+      45_000,
+    ],
+    [
+      "GET",
+      ["interviews", "0b7c2f4e-5d1a-4c3b-9e8f-1a2b3c4d5e6f", "drill"],
+      15_000,
+    ],
     [
       "POST",
       ["interviews", "0b7c2f4e-5d1a-4c3b-9e8f-1a2b3c4d5e6f", "transcriptions"],

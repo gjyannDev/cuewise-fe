@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CUSTOM_MODE_LABEL, DASHBOARD_COPY, INTERVIEW_TYPE_LABELS, INTERVIEWS_ROUTE } from "@/modules/interviews/constants";
+import { CUSTOM_MODE_LABEL, DASHBOARD_COPY, INTERVIEWS_ROUTE } from "@/modules/interviews/constants";
 import type { SectionStatus } from "@/modules/interviews/hooks/use-dashboard-overview";
 import type { InterviewListItem } from "@/modules/interviews/types/interviews.types";
 import {
+  formatInterviewKind,
   formatInterviewLength,
   formatInterviewTitle,
   formatProgress,
@@ -49,7 +50,7 @@ export function ContinueInterviewCard({ status, interview, onRetry }: ContinueIn
             {interview.mode === "custom" && <Badge variant="outline">{CUSTOM_MODE_LABEL}</Badge>}
           </p>
           <p className="text-sm text-muted-foreground">
-            {INTERVIEW_TYPE_LABELS[interview.interview_type]} · {formatInterviewLength(interview)}
+            {formatInterviewKind(interview)} · {formatInterviewLength(interview)}
           </p>
         </div>
         <div className="flex flex-col gap-2">

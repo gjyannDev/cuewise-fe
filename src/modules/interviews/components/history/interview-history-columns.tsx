@@ -8,8 +8,6 @@ import { DataTableColumnHeader } from "@/shared/ui/DataTableColumnHeader";
 
 import {
   CUSTOM_MODE_LABEL,
-  feedbackRoute,
-  INTERVIEW_TYPE_LABELS,
   INTERVIEWS_ROUTE,
   LEVEL_LABELS,
   ROLE_LABELS,
@@ -17,7 +15,8 @@ import {
   SESSION_STATUS_LABELS,
 } from "@/modules/interviews/constants";
 import type { InterviewListItem } from "@/modules/interviews/types/interviews.types";
-import { formatInterviewDate, formatProgress } from "@/modules/interviews/utils/format.utils";
+import { getCompletedLink } from "@/modules/interviews/utils/drill.utils";
+import { formatInterviewDate, formatInterviewKind, formatProgress } from "@/modules/interviews/utils/format.utils";
 
 // Both actions share one width, so the Actions column lines up whichever a row shows.
 const ACTION_WIDTH = "w-24";
@@ -45,7 +44,7 @@ export const interviewHistoryColumns = column.columns([
   }),
   column.accessor("interview_type", {
     header: ({ column }) => <DataTableColumnHeader column={column} title="Type" />,
-    cell: (info) => INTERVIEW_TYPE_LABELS[info.getValue()],
+    cell: ({ row }) => formatInterviewKind(row.original),
   }),
   column.accessor("status", {
     header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
@@ -75,7 +74,8 @@ export const interviewHistoryColumns = column.columns([
  * which interview, since every row has one.
  */
 function RowAction({ interview }: { interview: InterviewListItem }) {
-  const which = `${ROLE_LABELS[interview.role]} interview started ${formatInterviewDate(interview.created_at)}`;
+  const noun = interview.practice_style === "drill" ? "practice" : "interview";
+  const which = `${ROLE_LABELS[interview.role]} ${noun} started ${formatInterviewDate(interview.created_at)}`;
 
   if (interview.status === "in_progress") {
     return (
@@ -87,9 +87,11 @@ function RowAction({ interview }: { interview: InterviewListItem }) {
     );
   }
   if (interview.status === "completed") {
+    // A drill has no feedback: its row opens the summary.
+    const target = getCompletedLink(interview);
     return (
       <Button asChild size="sm" variant="outline" className={ACTION_WIDTH}>
-        <Link href={feedbackRoute(interview.id)} aria-label={`View feedback for ${which}`}>
+        <Link href={target.href} aria-label={`View ${target.kind === "summary" ? "summary" : "feedback"} for ${which}`}>
           View
         </Link>
       </Button>

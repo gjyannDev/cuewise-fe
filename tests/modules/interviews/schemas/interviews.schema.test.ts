@@ -10,6 +10,9 @@ import {
   answerRequestSchema,
   answerResponseSchema,
   customInterviewFormSchema,
+  drillAttemptSchema,
+  drillRequestSchema,
+  drillSchema,
   feedbackSchema,
   historyOrderParamSchema,
   historySizeParamSchema,
@@ -362,6 +365,8 @@ describe("interviewSchema", () => {
       use_profile: false,
       show_format_hint: false,
       mode: "generated",
+      practice_style: "interview",
+      drill_type: null,
       status: "in_progress",
       created_at: "2026-10-28T09:00:00Z",
     },
@@ -614,6 +619,8 @@ describe("answerResponseSchema", () => {
     use_profile: false,
     show_format_hint: false,
     mode: "generated",
+    practice_style: "interview",
+    drill_type: null,
     status: "in_progress",
     created_at: "2026-10-28T09:00:00Z",
   };
@@ -1060,5 +1067,205 @@ describe("feedbackSchema format breakdown (AF3, AC15)", () => {
     expect(parse(badState).success).toBe(false);
     expect(parse(badPart).success).toBe(false);
     expect(parse({ ...typed, question_type: "riddle" }).success).toBe(false);
+  });
+});
+
+describe("drill schemas (AF4b)", () => {
+  const session = (overrides: Record<string, unknown> = {}) => ({
+    id: SESSION_ID,
+    role: "backend",
+    level: "junior",
+    interview_type: "technical",
+    question_count: 3,
+    duration_minutes: null,
+    job_description: null,
+    use_profile: false,
+    show_format_hint: false,
+    mode: "generated",
+    practice_style: "drill",
+    drill_type: "hypothetical",
+    status: "in_progress",
+    created_at: "2026-12-20T09:00:00Z",
+    ...overrides,
+  });
+  const question = {
+    id: QUESTION_ID,
+    position: 1,
+    text: "How would you find why a page got slow?",
+    category: "technical",
+    question_type: "hypothetical",
+    question_kind: "main",
+    main_number: 1,
+  };
+  const present = {
+    part: "approach",
+    label: "Approach",
+    state: "present",
+    quote: "I would look at the slowest request first",
+    note: null,
+  };
+  const missing = {
+    part: "validation",
+    label: "Validation",
+    state: "missing",
+    quote: null,
+    note: "The answer does not say how you would check it worked.",
+  };
+
+  it("reads the practice style and drill type of a session (AC1)", () => {
+    const drill = interviewSchema.parse({
+      session: session(),
+      current_question: question,
+    });
+    const interview = interviewSchema.parse({
+      session: session({ practice_style: "interview", drill_type: null }),
+      current_question: question,
+    });
+
+    expect([drill.session.practice_style, drill.session.drill_type]).toEqual([
+      "drill",
+      "hypothetical",
+    ]);
+    expect([
+      interview.session.practice_style,
+      interview.session.drill_type,
+    ]).toEqual(["interview", null]);
+  });
+
+  it("refuses a session without a practice style or with an unknown one", () => {
+    const without = Object.fromEntries(
+      Object.entries(session()).filter(([key]) => key !== "practice_style"),
+    );
+
+    expect(
+      issuesFor(
+        interviewSchema.safeParse({
+          session: without,
+          current_question: question,
+        }),
+      ),
+    ).toEqual(["session.practice_style"]);
+    expect(
+      issuesFor(
+        interviewSchema.safeParse({
+          session: session({ practice_style: "quiz" }),
+          current_question: question,
+        }),
+      ),
+    ).toEqual(["session.practice_style"]);
+  });
+
+  it("reads the practice style and drill type of a history row (AC14)", () => {
+    const page = {
+      items: [
+        interviewListItem({ practice_style: "drill", drill_type: "story" }),
+      ],
+      total: 1,
+      limit: 10,
+      offset: 0,
+    };
+    const row = interviewListSchema.parse(page).items[0];
+
+    expect([row.practice_style, row.drill_type]).toEqual(["drill", "story"]);
+  });
+
+  it("parses a marked attempt with the previous parts (AC7, AC9)", () => {
+    const reply = drillAttemptSchema.parse({
+      attempt_number: 2,
+      attempts_left: 1,
+      marked: true,
+      parts: [present, missing],
+      tip: "The answer does not say how you would check it worked.",
+      previous_parts: [
+        { ...present, state: "missing", quote: null, note: "x" },
+      ],
+    });
+
+    expect(reply.parts?.map((p) => p.state)).toEqual(["present", "missing"]);
+    expect(reply.previous_parts?.[0].state).toBe("missing");
+  });
+
+  it("parses an unmarked attempt with no parts, tip or previous parts (AC8, EC5)", () => {
+    const reply = drillAttemptSchema.parse({
+      attempt_number: 1,
+      attempts_left: 2,
+      marked: false,
+      parts: null,
+      tip: null,
+      previous_parts: null,
+    });
+
+    expect([reply.marked, reply.parts, reply.tip]).toEqual([false, null, null]);
+  });
+
+  it("keeps a part that could not be confirmed as its own state (EC17)", () => {
+    const reply = drillAttemptSchema.parse({
+      attempt_number: 1,
+      attempts_left: 2,
+      marked: true,
+      parts: [{ ...present, state: "not_confirmed", quote: null }],
+      tip: null,
+      previous_parts: null,
+    });
+
+    expect(reply.parts?.[0].state).toBe("not_confirmed");
+  });
+
+  it("parses a drill in progress with its attempts (AC13)", () => {
+    const read = drillSchema.parse({
+      session: session(),
+      current_question: question,
+      questions: [
+        {
+          question,
+          attempts: [
+            { attempt_number: 1, marked: true, parts: [present], tip: null },
+          ],
+          best_attempt: 1,
+          attempts_left: 2,
+        },
+      ],
+    });
+
+    expect(read.questions[0].attempts[0].parts?.[0].part).toBe("approach");
+    expect(read.questions[0].attempts_left).toBe(2);
+  });
+
+  it("parses a completed drill whose question has no checked attempt (AC12, EC16)", () => {
+    const read = drillSchema.parse({
+      session: session({ status: "completed" }),
+      current_question: null,
+      questions: [
+        {
+          question,
+          attempts: [
+            { attempt_number: 1, marked: false, parts: null, tip: null },
+          ],
+          best_attempt: null,
+          attempts_left: 0,
+        },
+      ],
+    });
+
+    expect(read.current_question).toBeNull();
+    expect(read.questions[0].best_attempt).toBeNull();
+  });
+
+  it("builds the start body from role, level and type only (AC1)", () => {
+    expect(
+      drillRequestSchema.parse({
+        role: "backend",
+        level: "junior",
+        drill_type: "story",
+        job_description: "ignored",
+      }),
+    ).toEqual({ role: "backend", level: "junior", drill_type: "story" });
+    expect(
+      drillRequestSchema.safeParse({
+        role: "backend",
+        level: "junior",
+        drill_type: "riddle",
+      }).success,
+    ).toBe(false);
   });
 });

@@ -4,6 +4,7 @@ import { apiClient } from "@/lib/api/api.client";
 import { ApiResponseError, NoResponseError } from "@/lib/config/api.helper";
 import { redirectIfSessionEnded } from "@/lib/config/session-redirect";
 import {
+  ANSWER_TIMEOUT_MS,
   FEEDBACK_TIMEOUT_MS,
   START_TIMEOUT_MS,
 } from "@/modules/interviews/constants";
@@ -38,6 +39,8 @@ const interview = {
     use_profile: false,
     show_format_hint: false,
     mode: "generated",
+    practice_style: "interview",
+    drill_type: null,
     status: "in_progress",
     created_at: "2026-10-28T09:00:00Z",
   },
@@ -102,6 +105,118 @@ describe("interviewsService", () => {
     get.mockResolvedValue({ session: { id: ID } });
 
     await expect(interviewsService.get(ID)).rejects.toThrow();
+  });
+
+  describe("drill (AF4b)", () => {
+    const QUESTION = interview.current_question.id;
+    const attempt = {
+      attempt_number: 1,
+      attempts_left: 2,
+      marked: true,
+      parts: [
+        {
+          part: "approach",
+          label: "Approach",
+          state: "present",
+          quote: "I would look at the slowest request",
+          note: null,
+        },
+      ],
+      tip: null,
+      previous_parts: null,
+    };
+
+    it("startDrill posts role, level and type to /interviews/drills with the start timeout (AC1)", async () => {
+      const drill = {
+        ...interview,
+        session: {
+          ...interview.session,
+          practice_style: "drill",
+          drill_type: "story",
+        },
+      };
+      post.mockResolvedValue(drill);
+      const body = {
+        role: "backend",
+        level: "junior",
+        drill_type: "story",
+      } as const;
+
+      await expect(interviewsService.startDrill(body)).resolves.toEqual(drill);
+      expect(post).toHaveBeenCalledWith("/interviews/drills", body, {
+        timeout: START_TIMEOUT_MS,
+      });
+    });
+
+    it("attemptDrill posts exactly the question id and the trimmed answer, waiting for the marking (AC6)", async () => {
+      post.mockResolvedValue(attempt);
+
+      await expect(
+        interviewsService.attemptDrill(ID, {
+          question_id: QUESTION,
+          answer: "  I would look at the slowest request  ",
+        }),
+      ).resolves.toEqual(attempt);
+      expect(post).toHaveBeenCalledWith(
+        `/interviews/${ID}/drill/attempts`,
+        {
+          question_id: QUESTION,
+          answer: "I would look at the slowest request",
+        },
+        { timeout: ANSWER_TIMEOUT_MS },
+      );
+    });
+
+    it("attemptDrill refuses a reply that does not match the contract", async () => {
+      post.mockResolvedValue({ attempt_number: 1 });
+
+      await expect(
+        interviewsService.attemptDrill(ID, {
+          question_id: QUESTION,
+          answer: "a",
+        }),
+      ).rejects.toThrow();
+    });
+
+    it("nextDrill posts to /drill/next and returns the interview, which may be completed", async () => {
+      const done = { ...interview, current_question: null };
+      post.mockResolvedValue(done);
+
+      await expect(interviewsService.nextDrill(ID)).resolves.toEqual(done);
+      expect(post).toHaveBeenCalledWith(
+        `/interviews/${ID}/drill/next`,
+        undefined,
+        {
+          timeout: ANSWER_TIMEOUT_MS,
+        },
+      );
+    });
+
+    it("getDrill reads the drill as it stands", async () => {
+      const read = {
+        session: interview.session,
+        current_question: interview.current_question,
+        questions: [
+          {
+            question: interview.current_question,
+            attempts: [
+              {
+                attempt_number: 1,
+                marked: true,
+                parts: attempt.parts,
+                tip: null,
+              },
+            ],
+            best_attempt: 1,
+            attempts_left: 2,
+          },
+        ],
+      };
+      get.mockResolvedValue(read);
+
+      await expect(interviewsService.getDrill(ID)).resolves.toEqual(read);
+      expect(get).toHaveBeenCalledWith(`/interviews/${ID}/drill`);
+    });
   });
 
   describe("answerStream", () => {

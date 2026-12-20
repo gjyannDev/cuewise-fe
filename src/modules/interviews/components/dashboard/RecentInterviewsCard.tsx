@@ -8,16 +8,15 @@ import {
   CUSTOM_MODE_LABEL,
   DASHBOARD_COPY,
   DASHBOARD_RECENT_COUNT,
-  feedbackRoute,
   HISTORY_ROUTE,
-  INTERVIEW_TYPE_LABELS,
   INTERVIEWS_ROUTE,
   SESSION_STATUS_BADGE_VARIANTS,
   SESSION_STATUS_LABELS,
 } from "@/modules/interviews/constants";
 import type { SectionStatus } from "@/modules/interviews/hooks/use-dashboard-overview";
 import type { InterviewListItem } from "@/modules/interviews/types/interviews.types";
-import { formatInterviewDate, formatInterviewTitle } from "@/modules/interviews/utils/format.utils";
+import { getCompletedLink } from "@/modules/interviews/utils/drill.utils";
+import { formatInterviewDate, formatInterviewKind, formatInterviewTitle } from "@/modules/interviews/utils/format.utils";
 
 import { DASHBOARD_LINK_CLASS, DASHBOARD_TITLE_CLASS } from "./dashboard.styles";
 import { DashboardSectionError } from "./DashboardSectionError";
@@ -60,7 +59,7 @@ export function RecentInterviewsCard({ status, interviews, onRetry }: RecentInte
                 </Badge>
                 {interview.mode === "custom" && <Badge variant="outline">{CUSTOM_MODE_LABEL}</Badge>}
                 <span className="truncate text-xs text-muted-foreground">
-                  {INTERVIEW_TYPE_LABELS[interview.interview_type]} · {formatInterviewDate(interview.created_at)}
+                  {formatInterviewKind(interview)} · {formatInterviewDate(interview.created_at)}
                 </span>
               </div>
             </div>
@@ -104,10 +103,12 @@ function RowAction({ interview }: { interview: InterviewListItem }) {
     );
   }
   if (interview.status === "completed") {
+    const target = getCompletedLink(interview);
+    const label = target.kind === "summary" ? "Summary" : "Feedback";
     return (
       <Button asChild size="sm" variant="outline" className={ACTION_WIDTH}>
-        <Link href={feedbackRoute(interview.id)} aria-label={`View feedback for ${which}`}>
-          Feedback
+        <Link href={target.href} aria-label={`View ${label.toLowerCase()} for ${which}`}>
+          {label}
         </Link>
       </Button>
     );

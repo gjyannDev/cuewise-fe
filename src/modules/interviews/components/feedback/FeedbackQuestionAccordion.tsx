@@ -84,7 +84,11 @@ export function FeedbackQuestionAccordion({
                 {question.note && (
                   <p className="max-w-prose leading-relaxed">{question.note}</p>
                 )}
-                <FeedbackFormatBreakdown question={question} />
+                <FeedbackFormatBreakdown
+                  type={question.question_type}
+                  parts={question.format_parts}
+                  tip={question.lens_tip}
+                />
                 {question.evidence.length > 0 && (
                   <div className="flex flex-col gap-3">
                     {question.evidence.map((item) => (

@@ -19,6 +19,8 @@ const session: InterviewSession = {
   job_description: null,
   use_profile: false,
   mode: "generated",
+  practice_style: "interview",
+  drill_type: null,
   status: "in_progress",
   created_at: "2026-11-16T09:00:00Z",
 };

@@ -3,6 +3,7 @@ import type { z } from "zod";
 import type { DeviceError } from "@/lib/media";
 
 import type {
+  DRILL_ERROR_MESSAGES,
   FEEDBACK_CRITERIA,
   HISTORY_SORT_COLUMNS,
   SESSION_STATUSES,
@@ -13,8 +14,12 @@ import type {
   answerRequestSchema,
   answerResponseSchema,
   customInterviewFormSchema,
+  drillAttemptSchema,
+  drillRequestSchema,
+  drillSchema,
   feedbackQuestionSchema,
   feedbackSchema,
+  formatPartSchema,
   interviewListItemSchema,
   interviewListSchema,
   interviewSchema,
@@ -40,11 +45,17 @@ export type StartInterviewFormValues = z.input<typeof startInterviewFormSchema>;
 export type StartInterviewRequest = z.output<typeof startInterviewFormSchema>;
 
 /** What the Custom Interviewer form edits (the pasted text is one string). */
-export type CustomInterviewFormValues = z.input<typeof customInterviewFormSchema>;
+export type CustomInterviewFormValues = z.input<
+  typeof customInterviewFormSchema
+>;
 /** The POST /interviews/custom body, produced by the form's schema (the questions are the cleaned lines). */
-export type StartCustomInterviewRequest = z.output<typeof customInterviewFormSchema>;
+export type StartCustomInterviewRequest = z.output<
+  typeof customInterviewFormSchema
+>;
 /** Field errors the Custom Interviewer form should show after a failed start. */
-export type CustomInterviewFieldErrors = Partial<Record<keyof CustomInterviewFormValues, string>>;
+export type CustomInterviewFieldErrors = Partial<
+  Record<keyof CustomInterviewFormValues, string>
+>;
 
 /** The job description import routes' reply (link or pasted page). */
 export type JobImport = z.infer<typeof jobImportResponseSchema>;
@@ -57,6 +68,56 @@ export type JobImportErrorResult =
 export type Interview = z.infer<typeof interviewSchema>;
 export type InterviewSession = Interview["session"];
 export type InterviewQuestion = NonNullable<Interview["current_question"]>;
+
+/** The POST /interviews/drills body (AF4b), produced by the drill form's schema. */
+export type DrillRequest = z.output<typeof drillRequestSchema>;
+/** One marked part of a question type's format: in feedback, and in each drill attempt. */
+export type FormatPart = z.infer<typeof formatPartSchema>;
+/** POST /drill/attempts: the marked attempt. */
+export type DrillAttempt = z.infer<typeof drillAttemptSchema>;
+/** GET /drill: the drill as it stands (resume and summary). */
+export type Drill = z.infer<typeof drillSchema>;
+export type DrillQuestion = Drill["questions"][number];
+
+/** How a drill call failed (`field`: a 422 on the answer, the rest map to `DRILL_ERROR_MESSAGES`). */
+export type DrillErrorResult =
+  | { kind: keyof typeof DRILL_ERROR_MESSAGES }
+  | { kind: "field"; message: string };
+
+/** One part on a retry: its state on the previous attempt (null: it was not there) and on this one. */
+export type PartChange = {
+  part: FormatPart["part"];
+  label: string;
+  before: FormatPart["state"] | null;
+  after: FormatPart["state"];
+  changed: boolean;
+};
+
+/** One question in the end summary: its best attempt, or none when nothing was checked. */
+export type DrillSummaryRow = {
+  number: number;
+  text: string;
+  type: DrillQuestion["question"]["question_type"];
+  attempts: number;
+  best: {
+    attempt_number: number;
+    parts: FormatPart[];
+    tip: string | null;
+  } | null;
+};
+
+/** Where a completed row leads: feedback for an interview, the summary for a drill (a drill has no feedback). */
+export type CompletedLink = { href: string; kind: "feedback" | "summary" };
+
+/** What the page shows after an attempt: from the reply just received, or rebuilt from the stored drill on a resume. */
+export type DrillResult = {
+  attemptNumber: number;
+  attemptsLeft: number;
+  marked: boolean;
+  parts: FormatPart[] | null;
+  tip: string | null;
+  previousParts: FormatPart[] | null;
+};
 
 /** The POST /interviews/{id}/messages body. */
 export type AnswerRequest = z.output<typeof answerRequestSchema>;
@@ -242,7 +303,11 @@ export type SpeechErrorResult =
 export type RoomCameraTile = { stream: MediaStream | null; initials: string };
 
 /** What the control bar needs of the camera: is it on, is it starting, and the toggle. */
-export type RoomCameraControl = { on: boolean; starting: boolean; onToggle: () => void };
+export type RoomCameraControl = {
+  on: boolean;
+  starting: boolean;
+  onToggle: () => void;
+};
 
 /** Both halves, built once by the container and handed down whole. */
 export type RoomCamera = RoomCameraTile & RoomCameraControl;
@@ -301,6 +366,8 @@ export type RoomEvent =
   | { type: "send" }
   | { type: "sendFailed"; fieldError?: string }
   | { type: "turnSaved"; lines: InterviewerLine[]; completed: boolean }
+  /** A drill attempt was saved and marked: the candidate stays on the same question, nothing is said. */
+  | { type: "attemptKept" }
   | { type: "resynced"; current: InterviewerLine | null }
   | { type: "replay"; line: InterviewerLine }
   | { type: "toggleMute" }
@@ -366,6 +433,8 @@ export type VoicePort = {
  */
 export type SendResult =
   | { kind: "saved"; response: AnswerResponse }
+  /** A drill attempt: saved, marked, and the question is still the open one. */
+  | { kind: "kept" }
   | { kind: "failed"; fieldError?: string }
   | { kind: "resync" }
   | { kind: "recovered" }

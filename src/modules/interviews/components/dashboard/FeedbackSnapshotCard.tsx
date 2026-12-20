@@ -13,6 +13,7 @@ import {
 import type { SectionStatus } from "@/modules/interviews/hooks/use-dashboard-overview";
 import type { InterviewListItem } from "@/modules/interviews/types/interviews.types";
 import type { FeedbackSnapshot } from "@/modules/interviews/utils/dashboard.utils";
+import { getCompletedLink } from "@/modules/interviews/utils/drill.utils";
 import { formatOverall } from "@/modules/interviews/utils/feedback.utils";
 import { formatInterviewTitle } from "@/modules/interviews/utils/format.utils";
 
@@ -39,8 +40,10 @@ const COPY = DASHBOARD_COPY.feedback;
  * or a way to the feedback page when there is nothing yet. AI text is shown as plain text.
  */
 export function FeedbackSnapshotCard({ status, interview, snapshot, onRetry }: FeedbackSnapshotCardProps) {
-  const ready = status === "success" && interview && snapshot;
-  const hasResult = ready && snapshot.kind !== "pending";
+  // A finished drill has no feedback: the card says so and links its summary (EC18).
+  const isDrill = interview?.practice_style === "drill";
+  const ready = status === "success" && interview && (isDrill || snapshot);
+  const hasResult = ready && !isDrill && snapshot !== undefined && snapshot.kind !== "pending";
 
   let body;
   if (status === "error") {
@@ -55,6 +58,19 @@ export function FeedbackSnapshotCard({ status, interview, snapshot, onRetry }: F
       </div>
     );
 
+  } else if (isDrill) {
+    body = (
+      <>
+        <p className="text-sm text-muted-foreground">{COPY.drill.description}</p>
+        <div>
+          <Button asChild variant="outline">
+            <Link href={getCompletedLink(interview).href}>{COPY.drill.action}</Link>
+          </Button>
+        </div>
+      </>
+    );
+  } else if (snapshot === undefined) {
+    body = null;
   } else if (snapshot.kind === "pending") {
     const pending = COPY.pending[snapshot.reason];
     body = (
@@ -99,7 +115,7 @@ export function FeedbackSnapshotCard({ status, interview, snapshot, onRetry }: F
     <Card className="h-full">
       <CardHeader>
         <CardTitle>
-          <h2 className={DASHBOARD_TITLE_CLASS}>{COPY.title}</h2>
+          <h2 className={DASHBOARD_TITLE_CLASS}>{isDrill ? COPY.drill.title : COPY.title}</h2>
         </CardTitle>
         {interview && <CardDescription>{formatInterviewTitle(interview)}</CardDescription>}
         {hasResult && (

@@ -27,6 +27,13 @@ async function InterviewsContent({ searchParams }: InterviewsPageProps) {
   const user = await requireUser(INTERVIEWS_ROUTE);
   const { session } = await searchParams;
 
-  // Only the initials reach the room (its no-camera tile), not the email they come from.
-  return <InterviewsContainer sessionParam={parseSessionParam(session)} initials={getInitials(user.email)} />;
+  // Only the initials reach the room (its no-camera tile), not the email they come from. The id keys one browser
+  // preference (the drill's format card); it goes nowhere else.
+  return (
+    <InterviewsContainer
+      sessionParam={parseSessionParam(session)}
+      initials={getInitials(user.email)}
+      userId={user.id}
+    />
+  );
 }

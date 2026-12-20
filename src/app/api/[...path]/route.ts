@@ -1,7 +1,14 @@
-import { apiErrorBodySchema, GENERIC_ERROR_MESSAGE, isSessionErrorCode } from "@/lib/config/api.helper";
+import {
+  apiErrorBodySchema,
+  GENERIC_ERROR_MESSAGE,
+  isSessionErrorCode,
+} from "@/lib/config/api.helper";
 import { errorResponse } from "@/lib/config/bff.server";
 import { getApiUrl } from "@/lib/config/env.server";
-import { clearAccessTokenCookie, getAccessToken } from "@/modules/auth/session/auth-cookie.server";
+import {
+  clearAccessTokenCookie,
+  getAccessToken,
+} from "@/modules/auth/session/auth-cookie.server";
 import {
   ANSWER_TIMEOUT_MS,
   FEEDBACK_FORWARD_TIMEOUT_MS,
@@ -29,13 +36,44 @@ const OWNED_BY_NEXT = new Set(["auth/login", "auth/register", "auth/logout"]);
  * and profile constants).
  */
 const SLOW_ROUTES: { method: string; path: RegExp; timeoutMs: number }[] = [
-  { method: "POST", path: /^interviews\/[^/]+\/messages$/, timeoutMs: ANSWER_TIMEOUT_MS },
-  { method: "POST", path: /^interviews\/[^/]+\/messages\/stream$/, timeoutMs: ANSWER_TIMEOUT_MS },
-  { method: "POST", path: /^interviews\/[^/]+\/transcriptions$/, timeoutMs: TRANSCRIBE_FORWARD_TIMEOUT_MS },
-  { method: "POST", path: /^interviews\/[^/]+\/feedback$/, timeoutMs: FEEDBACK_FORWARD_TIMEOUT_MS },
+  {
+    method: "POST",
+    path: /^interviews\/[^/]+\/messages$/,
+    timeoutMs: ANSWER_TIMEOUT_MS,
+  },
+  {
+    method: "POST",
+    path: /^interviews\/[^/]+\/messages\/stream$/,
+    timeoutMs: ANSWER_TIMEOUT_MS,
+  },
+  {
+    method: "POST",
+    path: /^interviews\/[^/]+\/transcriptions$/,
+    timeoutMs: TRANSCRIBE_FORWARD_TIMEOUT_MS,
+  },
+  {
+    method: "POST",
+    path: /^interviews\/[^/]+\/feedback$/,
+    timeoutMs: FEEDBACK_FORWARD_TIMEOUT_MS,
+  },
   { method: "POST", path: /^interviews$/, timeoutMs: START_TIMEOUT_MS },
-  { method: "POST", path: /^profile\/resume$/, timeoutMs: RESUME_UPLOAD_FORWARD_TIMEOUT_MS },
-  { method: "GET", path: /^interviews\/[^/]+\/(questions|messages)\/[^/]+\/speech$/, timeoutMs: SPEECH_FORWARD_TIMEOUT_MS },
+  // A drill (AF4a): one question written on start, one attempt marked or one question written per call.
+  { method: "POST", path: /^interviews\/drills$/, timeoutMs: START_TIMEOUT_MS },
+  {
+    method: "POST",
+    path: /^interviews\/[^/]+\/drill\/(attempts|next)$/,
+    timeoutMs: ANSWER_TIMEOUT_MS,
+  },
+  {
+    method: "POST",
+    path: /^profile\/resume$/,
+    timeoutMs: RESUME_UPLOAD_FORWARD_TIMEOUT_MS,
+  },
+  {
+    method: "GET",
+    path: /^interviews\/[^/]+\/(questions|messages)\/[^/]+\/speech$/,
+    timeoutMs: SPEECH_FORWARD_TIMEOUT_MS,
+  },
 ];
 
 /** POSTs answered as Server-Sent Events: the body is passed through as it arrives, never read to the end here. */
@@ -45,16 +83,22 @@ const STREAMING_POSTS = [/^interviews\/[^/]+\/messages\/stream$/];
  * Headers that keep every hop from holding events back: no caching, `no-transform` so compression (Next's gzip
  * included) leaves the stream alone, and `X-Accel-Buffering: no` for nginx-style proxies.
  */
-const STREAM_HEADERS = { "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" };
+const STREAM_HEADERS = {
+  "Cache-Control": "no-cache, no-transform",
+  "X-Accel-Buffering": "no",
+};
 
 const isStreaming = (method: string, path: string) =>
   method === "POST" && STREAMING_POSTS.some((route) => route.test(path));
 
 /** JSON and text bodies are read as text (the 401 check needs it); anything else (audio) is passed on as bytes. */
-const isTextual = (contentType: string) => /^text\/|[/+]json\b/i.test(contentType);
+const isTextual = (contentType: string) =>
+  /^text\/|[/+]json\b/i.test(contentType);
 
 function timeoutFor(method: string, path: string) {
-  const slow = SLOW_ROUTES.find((route) => route.method === method && route.path.test(path));
+  const slow = SLOW_ROUTES.find(
+    (route) => route.method === method && route.path.test(path),
+  );
   return slow?.timeoutMs ?? REQUEST_TIMEOUT_MS;
 }
 
@@ -70,16 +114,23 @@ async function forward(request: Request, { params }: ForwardContext) {
   const { path } = await params;
 
   // `.`/`..` segments would let the joined URL climb out of /api/v1.
-  if (OWNED_BY_NEXT.has(path.join("/")) || path.some((segment) => segment === "." || segment === "..")) {
+  if (
+    OWNED_BY_NEXT.has(path.join("/")) ||
+    path.some((segment) => segment === "." || segment === "..")
+  ) {
     return errorResponse(404, "NOT_FOUND", "Not found");
   }
 
-  const url = new URL(`${getApiUrl()}/${path.map(encodeURIComponent).join("/")}`);
+  const url = new URL(
+    `${getApiUrl()}/${path.map(encodeURIComponent).join("/")}`,
+  );
   url.search = new URL(request.url).search;
   const streaming = isStreaming(request.method, path.join("/"));
 
   // Built from scratch: browser headers (including any Authorization) are never forwarded.
-  const headers = new Headers({ Accept: streaming ? "text/event-stream" : "application/json" });
+  const headers = new Headers({
+    Accept: streaming ? "text/event-stream" : "application/json",
+  });
   const contentType = request.headers.get("content-type");
   if (contentType) {
     headers.set("Content-Type", contentType);
@@ -91,12 +142,17 @@ async function forward(request: Request, { params }: ForwardContext) {
 
   let upstream: Response;
   try {
-    const budget = AbortSignal.timeout(timeoutFor(request.method, path.join("/")));
+    const budget = AbortSignal.timeout(
+      timeoutFor(request.method, path.join("/")),
+    );
     upstream = await fetch(url, {
       method: request.method,
       headers,
       // Bytes, not text: a recorded answer (multipart audio) must arrive unchanged; JSON is the same on the wire.
-      body: request.method === "GET" || request.method === "HEAD" ? undefined : await request.arrayBuffer(),
+      body:
+        request.method === "GET" || request.method === "HEAD"
+          ? undefined
+          : await request.arrayBuffer(),
       cache: "no-store",
       // A stream also ends when the browser leaves, so cuewise-be sees the disconnect and stops its LLM call.
       signal: streaming ? AbortSignal.any([budget, request.signal]) : budget,
@@ -107,8 +163,14 @@ async function forward(request: Request, { params }: ForwardContext) {
 
   if (streaming && upstream.ok && upstream.body) {
     const streamHeaders = new Headers(STREAM_HEADERS);
-    streamHeaders.set("Content-Type", upstream.headers.get("content-type") ?? "text/event-stream");
-    return new Response(upstream.body, { status: upstream.status, headers: streamHeaders });
+    streamHeaders.set(
+      "Content-Type",
+      upstream.headers.get("content-type") ?? "text/event-stream",
+    );
+    return new Response(upstream.body, {
+      status: upstream.status,
+      headers: streamHeaders,
+    });
   }
 
   const upstreamType = upstream.headers.get("content-type");
@@ -119,7 +181,10 @@ async function forward(request: Request, { params }: ForwardContext) {
     if (cacheControl) {
       binaryHeaders.set("Cache-Control", cacheControl);
     }
-    return new Response(await upstream.arrayBuffer(), { status: upstream.status, headers: binaryHeaders });
+    return new Response(await upstream.arrayBuffer(), {
+      status: upstream.status,
+      headers: binaryHeaders,
+    });
   }
 
   const text = await upstream.text();
@@ -142,7 +207,16 @@ async function forward(request: Request, { params }: ForwardContext) {
       responseHeaders.set(name, value);
     }
   }
-  return new Response(text || null, { status: upstream.status, headers: responseHeaders });
+  return new Response(text || null, {
+    status: upstream.status,
+    headers: responseHeaders,
+  });
 }
 
-export { forward as DELETE, forward as GET, forward as PATCH, forward as POST, forward as PUT };
+export {
+  forward as DELETE,
+  forward as GET,
+  forward as PATCH,
+  forward as POST,
+  forward as PUT,
+};

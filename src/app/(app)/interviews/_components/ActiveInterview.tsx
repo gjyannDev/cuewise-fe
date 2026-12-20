@@ -19,12 +19,15 @@ import {
 } from "@/hooks/media/use-audio-recorder";
 import { useCamera } from "@/hooks/media/use-camera";
 import { InterviewMessageCard } from "@/modules/interviews/components/common/InterviewMessageCard";
+import { DrillResultPanel } from "@/modules/interviews/components/room/DrillResultPanel";
 import { FormatHintCard } from "@/modules/interviews/components/room/FormatHintCard";
 import { InterviewClosingCard } from "@/modules/interviews/components/room/InterviewClosingCard";
 import { InterviewLobby } from "@/modules/interviews/components/room/InterviewLobby";
 import { InterviewRoom } from "@/modules/interviews/components/room/InterviewRoom";
 import { RoomControls } from "@/modules/interviews/components/room/RoomControls";
 import {
+  DRILL_FORMAT_TOGGLE_COPY,
+  DRILL_QUESTION_COUNT,
   feedbackStartRoute,
   INTERVIEWS_ROUTE,
   LIVE_FALLBACK_FAILED_MESSAGE,
@@ -32,10 +35,13 @@ import {
   MIC_CHECK_MESSAGES,
   MIC_REQUIRED_MESSAGE,
   MIC_TEST_SECONDS,
+  type QuestionTypeId,
   RECORDING_MAX_SECONDS,
   STALE_TRANSCRIPT_MESSAGE,
   TRANSCRIPT_ERROR_MESSAGE,
 } from "@/modules/interviews/constants";
+import { useDrillAnswer } from "@/modules/interviews/hooks/use-drill-answer";
+import { useFormatCardPreference } from "@/modules/interviews/hooks/use-format-card-preference";
 import { useInterviewAnswer } from "@/modules/interviews/hooks/use-interview-answer";
 import { useInterviewCompletion } from "@/modules/interviews/hooks/use-interview-completion";
 import { useInterviewTurn } from "@/modules/interviews/hooks/use-interview-turn";
@@ -45,10 +51,12 @@ import { useRoomSidebar } from "@/modules/interviews/hooks/use-room-sidebar";
 import { useSecondsUntil } from "@/modules/interviews/hooks/use-seconds-until";
 import { useVoiceFallback } from "@/modules/interviews/hooks/use-voice-fallback";
 import {
+  useDrillQuery,
   useReadInterviewStatus,
   useRefreshInterview,
 } from "@/modules/interviews/queries/interviews.queries";
 import type {
+  DrillResult,
   Interview,
   InterviewerLine,
   LiveCallState,
@@ -74,29 +82,90 @@ type ActiveInterviewProps = {
   onStartNew: () => void;
   /** The candidate's initials, for the camera-off tile. */
   initials: string;
+  /** The signed-in user's id: the key of the drill's remembered format-card choice (never sent anywhere). */
+  userId: string;
+};
+
+/** What the room needs from the thing that sends answers: the turn's port plus the busy, streaming and wait state. */
+type RoomAnswerPort =
+  | ReturnType<typeof useInterviewAnswer>
+  | ReturnType<typeof useDrillAnswer>;
+
+/** A drill's extras for the room: the latest result, the ways forward and the remembered format-card choice. */
+type DrillRoom = {
+  type: QuestionTypeId;
+  result: DrillResult | null;
+  previousAnswer: string | null;
+  canRetry: boolean;
+  canNext: boolean;
+  isMoving: boolean;
+  next: () => Promise<unknown>;
+  format: { shown: boolean; toggle: () => void };
 };
 
 /**
  * A loaded interview. One that is already over when it opens is a read-only room (the transcript with replay, and the
  * closing card; no lobby, no camera, EC13). One in progress is the live room: the lobby, then Join. Decided once, when
  * the screen opens, so finishing or ending the interview here keeps the live room (and its final line) on screen.
- * Render with `key={sessionId}`.
+ * A drill runs in the same room with its own answer port. Render with `key={sessionId}`.
  */
 export function ActiveInterview(props: ActiveInterviewProps) {
   const [finishedWhenOpened] = useState(
     () =>
       props.isEnded || getInterviewStep(props.interview).kind !== "question",
   );
-  return finishedWhenOpened ? (
-    <FinishedInterview {...props} />
+  if (finishedWhenOpened) {
+    return <FinishedInterview {...props} />;
+  }
+  return props.interview.session.practice_style === "drill" ? (
+    <LiveDrill {...props} />
   ) : (
-    <LiveInterview {...props} />
+    <LiveInterviewWithAnswers {...props} />
+  );
+}
+
+/** A realistic interview: answers go to the interviewer, who replies and asks the next question. */
+function LiveInterviewWithAnswers(props: ActiveInterviewProps) {
+  const answer = useInterviewAnswer(
+    props.interview.session.id,
+    props.transcript ?? [],
+    props.interview.session.question_count,
+  );
+  return <LiveInterview {...props} answer={answer} />;
+}
+
+/** A drill: answers are marked attempts on the same question; the result panel and format card come with it. */
+function LiveDrill(props: ActiveInterviewProps) {
+  const { session, current_question } = props.interview;
+  const drillRead = useDrillQuery(session.id);
+  const answer = useDrillAnswer({
+    sessionId: session.id,
+    questionId: current_question?.id,
+    drill: drillRead.data,
+  });
+  const format = useFormatCardPreference(props.userId);
+  return (
+    <LiveInterview
+      {...props}
+      answer={answer}
+      drill={{
+        // A drill always has its type; the fallback only keeps the type honest.
+        type: session.drill_type ?? "story",
+        result: answer.result,
+        previousAnswer: answer.previousAnswer,
+        canRetry: answer.canRetry,
+        canNext: answer.canNext,
+        isMoving: answer.isMoving,
+        next: answer.next,
+        format,
+      }}
+    />
   );
 }
 
 /**
- * The live room's container: builds the voice, the recorder, the answer sender and the camera, hands them to the turn
- * hook, and renders the lobby or the room from the turn's state. The only place that wires devices to the turn.
+ * The live room's container: builds the voice, the recorder and the camera, takes the answer sender, hands them to the
+ * turn hook, and renders the lobby or the room from the turn's state. The only place that wires devices to the turn.
  */
 function LiveInterview({
   interview,
@@ -106,16 +175,13 @@ function LiveInterview({
   onEnd,
   onStartNew,
   initials,
-}: ActiveInterviewProps) {
+  answer,
+  drill,
+}: ActiveInterviewProps & { answer: RoomAnswerPort; drill?: DrillRoom }) {
   const { session } = interview;
   const { complete } = useInterviewCompletion({ session });
   const readStatus = useReadInterviewStatus(session.id);
   const step = getInterviewStep(interview);
-  const answer = useInterviewAnswer(
-    session.id,
-    transcript ?? [],
-    session.question_count,
-  );
   const voice = useInterviewVoice(session.id);
   const camera = useCamera();
   // The live call gets the tile and the toggle as one value (the stream is only shown there, never published).
@@ -154,6 +220,7 @@ function LiveInterview({
     },
     answer,
     micSupported: recorder.isSupported,
+    followQuestionChanges: drill !== undefined,
     onRelease: camera.release,
     onFocus: (target) => {
       focusTarget.current = target;
@@ -283,8 +350,14 @@ function LiveInterview({
 
   // The card follows the current question (the cache the answer mutation rewrites, and the live call rereads after each
   // spoken turn), so a follow-up shows its main question's card. Hidden while the next question streams; no type, no card.
-  const hintType =
-    session.show_format_hint && !answer.isStreaming && step.kind === "question"
+  // A drill shows its type's card until the candidate hides it (the choice is remembered per user in this browser).
+  const hintType = drill
+    ? drill.format.shown && step.kind === "question"
+      ? drill.type
+      : null
+    : session.show_format_hint &&
+        !answer.isStreaming &&
+        step.kind === "question"
       ? step.question.question_type
       : null;
   const formatHint = hintType ? <FormatHintCard type={hintType} /> : undefined;
@@ -326,21 +399,27 @@ function LiveInterview({
                 }
               : undefined
           }
-          live={{
-            onJoin: () => {
-              recorder.stopListening();
-              setFallbackFailed(false);
-              setLiveResult({
-                refusal: null,
-                joinDisabledUntil: liveResult.joinDisabledUntil,
-              });
-              setLiveOpen(true);
-            },
-            waitSeconds: liveWaitSeconds,
-            message: liveMessage,
-            backHref:
-              refusal?.kind === "not-found" ? INTERVIEWS_ROUTE : undefined,
-          }}
+          live={
+            drill
+              ? undefined
+              : {
+                  onJoin: () => {
+                    recorder.stopListening();
+                    setFallbackFailed(false);
+                    setLiveResult({
+                      refusal: null,
+                      joinDisabledUntil: liveResult.joinDisabledUntil,
+                    });
+                    setLiveOpen(true);
+                  },
+                  waitSeconds: liveWaitSeconds,
+                  message: liveMessage,
+                  backHref:
+                    refusal?.kind === "not-found"
+                      ? INTERVIEWS_ROUTE
+                      : undefined,
+                }
+          }
           onJoin={() => {
             // A running mic test lets go of the microphone before the room opens (EC3).
             recorder.stopListening();
@@ -353,6 +432,46 @@ function LiveInterview({
 
   let footer: ReactNode = null;
   let closing: ReactNode = null;
+  // A drill puts its result (and the format card's switch) above the controls; an interview has neither.
+  const withDrillPanel = (controls: ReactNode): ReactNode => {
+    if (!drill) return controls;
+    const yourTurn = phase === "your-turn";
+    return (
+      <div className="flex flex-col gap-3">
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-pressed={drill.format.shown}
+            onClick={drill.format.toggle}
+          >
+            {drill.format.shown
+              ? DRILL_FORMAT_TOGGLE_COPY.hide
+              : DRILL_FORMAT_TOGGLE_COPY.show}
+          </Button>
+        </div>
+        {(drill.result !== null || answer.isBusy) && (
+          <DrillResultPanel
+            type={drill.type}
+            result={drill.result}
+            previousAnswer={drill.previousAnswer}
+            isChecking={answer.isBusy}
+            isMoving={drill.isMoving}
+            isLastQuestion={
+              step.kind === "question" &&
+              step.question.main_number === DRILL_QUESTION_COUNT
+            }
+            canRetry={yourTurn && drill.canRetry && turn.canAnswer}
+            canNext={yourTurn && drill.canNext}
+            onTryAgain={turn.answer}
+            onNext={() => void drill.next()}
+          />
+        )}
+        {controls}
+      </div>
+    );
+  };
   if (!transcript) {
     footer = retryNotice(TRANSCRIPT_ERROR_MESSAGE, onRetryThread);
   } else if (phase === "closed") {
@@ -376,7 +495,7 @@ function LiveInterview({
     // In progress, but the cached transcript has nothing left to answer: stale, so offer a refetch.
     footer = retryNotice(STALE_TRANSCRIPT_MESSAGE, onRetryThread);
   } else {
-    footer = (
+    footer = withDrillPanel(
       <RoomControls
         phase={phase}
         canAnswer={turn.canAnswer}
@@ -418,7 +537,7 @@ function LiveInterview({
           turn.end();
           onEnd();
         }}
-      />
+      />,
     );
   }
 

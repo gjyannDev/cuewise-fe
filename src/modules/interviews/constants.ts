@@ -30,6 +30,8 @@ export const SESSION_STATUSES = [
 ] as const;
 /** How an interview was made: from generated questions, or from the candidate's own (cuewise-be `InterviewMode`; keep in step). */
 export const INTERVIEW_MODES = ["generated", "custom"] as const;
+/** What a session is for (cuewise-be `PracticeStyle`; keep in step): a realistic interview, or a one-format drill (AF4a). */
+export const PRACTICE_STYLES = ["interview", "drill"] as const;
 export const CUSTOM_MODE_LABEL = "Custom";
 /** Who said a transcript line, and what it is (GET /interviews/{id}/messages). */
 export const TRANSCRIPT_ROLES = ["interviewer", "candidate"] as const;
@@ -718,6 +720,128 @@ export const FORMAT_HINTS: Record<
   },
 };
 
+/** The drill's format-card choice is remembered in the browser under this prefix plus the user's id (a boolean only). */
+export const FORMAT_CARD_STORAGE_PREFIX = "cuewise:drill-format-card:";
+
+/** cuewise-be's drill limits (`DRILL_QUESTION_COUNT`, `MAX_DRILL_ATTEMPTS` in interviews_constants.py; keep in step). */
+export const DRILL_QUESTION_COUNT = 3;
+export const DRILL_MAX_ATTEMPTS = 3;
+
+/** cuewise-be's 409 codes on the drill routes (`app/core/errors.py`). */
+export const DRILL_ERROR_CODES = {
+  attemptsUsed: "DRILL_ATTEMPTS_USED",
+  notCurrent: "QUESTION_NOT_CURRENT",
+  notActive: "SESSION_NOT_IN_PROGRESS",
+  answerNeeded: "DRILL_ANSWER_NEEDED",
+  notADrill: "NOT_A_DRILL",
+  unavailable: "INTERVIEWER_UNAVAILABLE",
+} as const;
+
+/** The room's neutral wait label while an attempt is checked (never hints at quality). */
+export const DRILL_CHECKING_LABEL = "Checking your answer…";
+
+/**
+ * What the drill page says when a drill call fails (spec EC1-EC7, EC13, EC14). Every message says what happened and
+ * what to do; none quotes cuewise-be's text. `field` has no entry: a 422 on the answer shows the backend's message.
+ */
+export const DRILL_ERROR_MESSAGES = {
+  "attempts-used": `You've used all ${DRILL_MAX_ATTEMPTS} attempts for this question. Move on to the next one.`,
+  "not-current":
+    "This question has already moved on. Showing where you are now.",
+  "not-active": "This drill is no longer active. Start a new one.",
+  "answer-needed": "Answer the question once before you move on.",
+  "not-a-drill":
+    "This is an interview, not a drill. Opening it as an interview.",
+  "not-found": "We couldn't find this drill.",
+  "rate-limited":
+    "That's a lot of attempts in a short time. Wait a moment and try again.",
+  unavailable: "The interviewer couldn't write the next question. Try again.",
+  "no-response":
+    "We couldn't tell whether your answer was saved. Showing where you are now.",
+  failed: "Something went wrong. Try again.",
+} as const;
+
+// --- Drill setup (AF4b): practise one answer format on three questions, up to three marked tries each ---
+
+/** The setup page's first choice: the full interview (the existing form) or one format drilled. */
+export const SETUP_MODES = [
+  { value: "interview", label: "Full interview" },
+  { value: "drill", label: "Practice a format" },
+] as const;
+
+export const DRILL_SETUP_COPY = {
+  title: "Practice a format",
+  description: `Three questions of one type. Answer each up to ${DRILL_MAX_ATTEMPTS} times and see which parts of the format you covered.`,
+  roleTitle: "Role & level",
+  roleDescription: "The job you're practising for and your experience.",
+  typeTitle: "Format",
+  typeDescription: "Pick the kind of answer you want to get better at.",
+  typeLabel: "Question type",
+  submit: "Start practice",
+  submitting: "Preparing your questions…",
+  loading: {
+    title: "Starting your practice…",
+    description: "Preparing your first question. This can take a few seconds.",
+  },
+  startError: "Couldn't start the practice",
+} as const;
+
+/** The setup form's drill type cards: each type with the parts of its format, in order, from the same text the room's card shows. */
+export const DRILL_TYPE_OPTIONS = QUESTION_TYPES.map((value) => ({
+  value,
+  label: QUESTION_TYPE_LABELS[value],
+  description: FORMAT_HINTS[value].parts.map(({ label }) => label).join(" · "),
+}));
+
+/** Role and level start unset so the user makes a deliberate choice; no type is pre-picked either. */
+export const DEFAULT_DRILL_VALUES = {
+  role: undefined,
+  level: undefined,
+  drill_type: undefined,
+} as const;
+
+/** The switch that hides or shows the drill's format card (the choice is remembered per user in this browser). */
+export const DRILL_FORMAT_TOGGLE_COPY = {
+  hide: "Hide format",
+  show: "Show format",
+} as const;
+
+/** The setup page's mode choice and the drill load error (AF4b). */
+export const DRILL_PAGE_COPY = {
+  modeGroup: "What to practise",
+  loadErrorTitle: "We couldn't load this practice",
+  loadErrorDescription: "Check your connection and try again.",
+  retry: "Try again",
+} as const;
+
+/** The finished drill's summary (AF4b): each question with its best checked attempt. */
+export const DRILL_SUMMARY_COPY = {
+  title: "Practice complete",
+  description:
+    "Here is the best-checked attempt for each question. Start another practice to keep improving.",
+  attempts: (count: number) => `${count} ${count === 1 ? "attempt" : "attempts"}`,
+  best: (attempt: number) => `Best: attempt ${attempt}`,
+  noneChecked:
+    "None of your attempts on this question could be checked, so there is nothing to show.",
+  startNew: "Start a new practice",
+  endedTitle: "This practice has ended",
+} as const;
+
+/** The drill's result panel (AF4b): after each attempt, under the room. */
+export const DRILL_RESULT_COPY = {
+  heading: "Your result",
+  attempt: (number: number, left: number) =>
+    `Attempt ${number} of ${DRILL_MAX_ATTEMPTS} · ${left === 0 ? "none left" : `${left} left`}`,
+  unmarked:
+    "We couldn't check this answer, but it still counts as an attempt. You can try again or move on.",
+  noneLeft: "That was your last attempt for this question.",
+  previousAnswer: "Your previous answer",
+  tryAgain: "Try again",
+  next: "Next question",
+  finish: "Finish drill",
+  moving: "Moving on…",
+} as const;
+
 /** A feedback row's life (cuewise-be `FeedbackStatus`): `generated` is final, `failed` can be posted again. */
 export const FEEDBACK_STATUSES = ["generating", "generated", "failed"] as const;
 
@@ -869,6 +993,13 @@ export const DASHBOARD_COPY = {
     takeaway: "Focus next",
     view: "View feedback",
     lowEvidence: "There wasn't enough to score this interview.",
+    // A finished drill has no feedback to score; the card points to its summary instead (AF4b EC18).
+    drill: {
+      title: "Latest practice",
+      description:
+        "Your last practice has no score. Open it to see your best attempt on each question.",
+      action: "View summary",
+    },
     pending: {
       none: {
         description: "Your last interview hasn't been scored yet.",

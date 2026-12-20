@@ -68,6 +68,8 @@ export function answerResponse(
       use_profile: false,
       show_format_hint: false,
       mode: "generated",
+      practice_style: "interview",
+      drill_type: null,
       status: next ? "in_progress" : "completed",
       created_at: "2026-10-30T09:00:00Z",
     },
@@ -99,6 +101,8 @@ export function interviewListItem(
     duration_minutes: null,
     answered_count: 2,
     created_at: "2026-11-04T09:30:00Z",
+    practice_style: "interview",
+    drill_type: null,
     ...overrides,
   };
 }

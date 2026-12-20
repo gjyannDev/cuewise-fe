@@ -25,6 +25,11 @@ const mocks = vi.hoisted(() => ({
   liveProps: null as null | Record<string, (...args: never[]) => unknown>,
   fallback: null as null | { onCompleted: () => void },
   streaming: false,
+  tryAgain: vi.fn(),
+  openQuestion: null as null | { id: string },
+  turnOptions: null as null | Record<string, unknown>,
+  drillAnswer: null as unknown,
+  format: { shown: true, toggle: vi.fn() },
 }));
 
 vi.mock("next/dynamic", () => ({
@@ -84,28 +89,40 @@ vi.mock("@/modules/interviews/hooks/use-interview-voice", () => {
 });
 vi.mock("@/modules/interviews/hooks/use-interview-turn", () => {
   const turn = {
-    view: { openQuestion: null },
-    canAnswer: false,
+    get view() {
+      return { openQuestion: mocks.openQuestion };
+    },
+    canAnswer: true,
     canReplay: false,
     canSend: false,
     onRecorded: vi.fn(),
     setMicAvailable: vi.fn(),
     join: vi.fn(),
+    answer: mocks.tryAgain,
   };
   return {
-    useInterviewTurn: () => ({
-      ...turn,
-      state: {
-        phase: mocks.phase,
-        micAvailable: true,
-        muted: false,
-        hint: null,
-        unsent: null,
-        fieldError: null,
-      },
-    }),
+    useInterviewTurn: (options: Record<string, unknown>) => {
+      mocks.turnOptions = options;
+      return {
+        ...turn,
+        state: {
+          phase: mocks.phase,
+          micAvailable: true,
+          muted: false,
+          hint: null,
+          unsent: null,
+          fieldError: null,
+        },
+      };
+    },
   };
 });
+vi.mock("@/modules/interviews/hooks/use-drill-answer", () => ({
+  useDrillAnswer: () => mocks.drillAnswer,
+}));
+vi.mock("@/modules/interviews/hooks/use-format-card-preference", () => ({
+  useFormatCardPreference: () => mocks.format,
+}));
 vi.mock("@/modules/interviews/hooks/use-room-clock", () => ({
   useRoomClock: () => 0,
 }));
@@ -130,10 +147,20 @@ vi.mock("@/modules/interviews/hooks/use-interview-completion", () => ({
 vi.mock("@/modules/interviews/queries/interviews.queries", () => ({
   useReadInterviewStatus: () => mocks.readStatus,
   useRefreshInterview: () => vi.fn(),
+  useDrillQuery: () => ({ data: undefined }),
 }));
 vi.mock("@/modules/interviews/components/room/InterviewLobby", () => ({
-  InterviewLobby: ({ live }: { live: { onJoin: () => void } }) => (
-    <button onClick={live.onJoin}>Join live</button>
+  InterviewLobby: ({
+    live,
+    onJoin,
+  }: {
+    live?: { onJoin: () => void };
+    onJoin: () => void;
+  }) => (
+    <div>
+      {live && <button onClick={live.onJoin}>Join live</button>}
+      <button onClick={onJoin}>Join now</button>
+    </div>
   ),
 }));
 vi.mock("@/modules/interviews/components/room/InterviewRoom", () => ({
@@ -183,6 +210,7 @@ function renderRoom(
       onEnd={vi.fn()}
       onStartNew={vi.fn()}
       initials="AB"
+      userId="user-1"
     />,
   );
 }
@@ -201,8 +229,156 @@ beforeEach(() => {
   mocks.phase = "lobby";
   mocks.liveProps = null;
   mocks.streaming = false;
+  mocks.turnOptions = null;
+  mocks.openQuestion = null;
+  mocks.tryAgain.mockReset();
+  mocks.format = { shown: true, toggle: vi.fn() };
 });
 afterEach(cleanup);
+
+describe("ActiveInterview: a drill (AF4b AC3 to AC6)", () => {
+  // A line only the format card has (the result panel names parts, not their guidance).
+  const CARD_LINE = "How you would frame the problem";
+  const next = vi.fn().mockResolvedValue("moved");
+
+  function drillAnswer(over: Record<string, unknown> = {}) {
+    return {
+      send: vi.fn(),
+      viewOptions: {},
+      isBusy: false,
+      isStreaming: false,
+      thinkingLabel: undefined,
+      result: drillAttemptResult,
+      previousAnswer: null,
+      canRetry: true,
+      canNext: true,
+      isMoving: false,
+      next,
+      ...over,
+    };
+  }
+  const drillAttemptResult = {
+    attemptNumber: 1,
+    attemptsLeft: 2,
+    marked: true,
+    parts: [
+      {
+        part: "approach",
+        label: "Approach",
+        state: "present",
+        quote: "I would look at the logs",
+        note: null,
+      },
+    ],
+    tip: "Say the order you would work in.",
+    previousParts: null,
+  };
+
+  function renderDrill(mainNumber = 1) {
+    mocks.drillAnswer = drillAnswer();
+    mocks.openQuestion = { id: Q1 };
+    const interview = {
+      session: {
+        ...IN_PROGRESS.session,
+        practice_style: "drill",
+        drill_type: "hypothetical",
+        status: "in_progress",
+      },
+      current_question: {
+        ...IN_PROGRESS.current_question,
+        main_number: mainNumber,
+      },
+    } as unknown as Interview;
+    render(
+      <ActiveInterview
+        interview={interview}
+        transcript={[]}
+        onRetryThread={vi.fn()}
+        isEnded={false}
+        onEnd={vi.fn()}
+        onStartNew={vi.fn()}
+        initials="AB"
+        userId="user-1"
+      />,
+    );
+  }
+
+  it("opens a lobby with Join now and without a live call (AC3)", () => {
+    renderDrill();
+
+    expect(screen.getByRole("button", { name: "Join now" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Join live" })).toBeNull();
+  });
+
+  it("makes the turn follow the open question, which an interview does not", () => {
+    renderDrill();
+    expect(mocks.turnOptions).toMatchObject({ followQuestionChanges: true });
+
+    cleanup();
+    renderRoom("generated");
+    expect(mocks.turnOptions).toMatchObject({ followQuestionChanges: false });
+  });
+
+  it("shows the format card by default and hides it from the switch (AC4)", () => {
+    mocks.phase = "your-turn";
+    renderDrill();
+
+    expect(screen.getByText(CARD_LINE, { exact: false })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Hide format" }));
+    expect(mocks.format.toggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows no card when the remembered choice is hidden, and offers to show it (AC4)", () => {
+    mocks.phase = "your-turn";
+    mocks.format = { shown: false, toggle: vi.fn() };
+    renderDrill();
+
+    expect(screen.queryByText(CARD_LINE, { exact: false })).toBeNull();
+    expect(screen.getByRole("button", { name: "Show format" })).toBeTruthy();
+  });
+
+  it("shows the result on the candidate's turn; Try again records again and Next question moves on (AC7, AC9)", () => {
+    mocks.phase = "your-turn";
+    renderDrill();
+
+    expect(screen.getByText("Say the order you would work in.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next question" }));
+
+    expect(mocks.tryAgain).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls the third question's way forward Finish drill (AC12)", () => {
+    mocks.phase = "your-turn";
+    renderDrill(3);
+
+    expect(screen.getByRole("button", { name: "Finish drill" })).toBeTruthy();
+  });
+
+  it("holds both buttons while the candidate is recording a retry", () => {
+    mocks.phase = "recording";
+    renderDrill();
+
+    const tryAgain = screen.getByRole("button", {
+      name: "Try again",
+    }) as HTMLButtonElement;
+    const nextButton = screen.getByRole("button", {
+      name: "Next question",
+    }) as HTMLButtonElement;
+    expect(tryAgain.disabled).toBe(true);
+    expect(nextButton.disabled).toBe(true);
+  });
+
+  it("shows no result panel for a realistic interview", () => {
+    mocks.phase = "your-turn";
+    mocks.openQuestion = { id: Q1 };
+    renderRoom("generated");
+
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hide format" })).toBeNull();
+  });
+});
 
 describe("ActiveInterview: the three ways a live interview finishes (C2 AC7, EC19 to EC21)", () => {
   it("completes through the shared hook when the call ends completed", () => {
@@ -305,6 +481,7 @@ describe("ActiveInterview: the format hint in Join now and the live call (AF3a A
         onEnd={vi.fn()}
         onStartNew={vi.fn()}
         initials="AB"
+        userId="user-1"
       />,
     );
   }
@@ -362,6 +539,7 @@ describe("ActiveInterview: the format hint in Join now and the live call (AF3a A
       onEnd: vi.fn(),
       onStartNew: vi.fn(),
       initials: "AB",
+      userId: "user-1",
     };
     const { rerender } = render(
       <ActiveInterview interview={withType("hypothetical")} {...props} />,
