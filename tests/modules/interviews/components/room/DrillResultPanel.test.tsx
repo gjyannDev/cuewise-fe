@@ -116,6 +116,16 @@ describe("DrillResultPanel", () => {
     expect(screen.queryByRole("button", { name: DRILL_RESULT_COPY.next })).toBeNull();
   });
 
+  it("shows the result and the tip but no buttons when it is given no actions (the live call: the candidate says what comes next)", () => {
+    render(
+      <DrillResultPanel type="hypothetical" result={result()} previousAnswer={null} isChecking={false} isMoving={false} />,
+    );
+
+    expect(screen.getByText("Next time, say the order you would work in.")).toBeTruthy();
+    expect(screen.getByText(DRILL_RESULT_COPY.attempt(1, 2))).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("with no result yet it shows only the live region", () => {
     renderPanel({ result: null });
 

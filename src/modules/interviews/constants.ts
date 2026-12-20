@@ -842,6 +842,11 @@ export const DRILL_RESULT_COPY = {
   moving: "Moving on…",
 } as const;
 
+/** The live call (AFP1): the agent speaks the tip and asks; the screen shows the result and says what to say. */
+export const DRILL_LIVE_COPY = {
+  hint: "Say “try again” to answer again, or “next question” to move on.",
+} as const;
+
 /** A feedback row's life (cuewise-be `FeedbackStatus`): `generated` is final, `failed` can be posted again. */
 export const FEEDBACK_STATUSES = ["generating", "generated", "failed"] as const;
 

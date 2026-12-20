@@ -54,6 +54,8 @@ type LiveCallProps = {
   fallbackBusy: boolean;
   /** AF3a: the format card for the current question (built by the interview screen from its cache), or nothing. */
   formatHint?: ReactNode;
+  /** AFP1: a drill's latest result, built by the interview screen from the drill read, or nothing. */
+  drillPanel?: ReactNode;
 };
 
 /**
@@ -70,6 +72,7 @@ export default function LiveCall({
   onFallback,
   fallbackBusy,
   formatHint,
+  drillPanel,
 }: LiveCallProps) {
   const { room, port } = useLiveRoom();
   const { mutateAsync: fetchToken } = useLiveTokenMutation(session.id);
@@ -118,6 +121,7 @@ export default function LiveCall({
         actions={{ onLeave: leave, onRejoin: join, onFallback, fallbackBusy }}
         onAgentStoppedSpeaking={agentStoppedSpeaking}
         formatHint={formatHint}
+        drillPanel={drillPanel}
       />
     </RoomContext.Provider>
   );
@@ -133,6 +137,7 @@ type CallBodyProps = {
   actions: ComponentProps<typeof LiveCallScreen>["actions"];
   onAgentStoppedSpeaking: () => void;
   formatHint?: ReactNode;
+  drillPanel?: ReactNode;
 };
 
 function CallBody({
@@ -145,6 +150,7 @@ function CallBody({
   actions,
   onAgentStoppedSpeaking,
   formatHint,
+  drillPanel,
 }: CallBodyProps) {
   const { state: agentState, audioTrack } = useVoiceAssistant();
   const updates = useLiveCaptions(useRoomContext());
@@ -192,6 +198,7 @@ function CallBody({
       }
       captions={captions}
       formatHint={formatHint}
+      drillPanel={drillPanel}
     />
   );
 }

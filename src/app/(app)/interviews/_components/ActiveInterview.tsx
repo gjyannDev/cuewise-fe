@@ -19,6 +19,7 @@ import {
 } from "@/hooks/media/use-audio-recorder";
 import { useCamera } from "@/hooks/media/use-camera";
 import { InterviewMessageCard } from "@/modules/interviews/components/common/InterviewMessageCard";
+import { LiveDrillPanel } from "@/modules/interviews/components/live/LiveDrillPanel";
 import { DrillResultPanel } from "@/modules/interviews/components/room/DrillResultPanel";
 import { FormatHintCard } from "@/modules/interviews/components/room/FormatHintCard";
 import { InterviewClosingCard } from "@/modules/interviews/components/room/InterviewClosingCard";
@@ -64,6 +65,7 @@ import type {
   RoomCamera,
   TranscriptItem,
 } from "@/modules/interviews/types/interviews.types";
+import { storedResult } from "@/modules/interviews/utils/drill.utils";
 import { formatLobbySummary } from "@/modules/interviews/utils/format.utils";
 import { getInterviewStep } from "@/modules/interviews/utils/interview.utils";
 import { buildTranscriptView } from "@/modules/interviews/utils/transcript.utils";
@@ -101,6 +103,8 @@ type DrillRoom = {
   isMoving: boolean;
   next: () => Promise<unknown>;
   format: { shown: boolean; toggle: () => void };
+  /** The latest stored attempt on the open question, which the live call shows (the call rereads the drill as it goes). */
+  latestResult: DrillResult | null;
 };
 
 /**
@@ -158,6 +162,9 @@ function LiveDrill(props: ActiveInterviewProps) {
         isMoving: answer.isMoving,
         next: answer.next,
         format,
+        latestResult: current_question
+          ? storedResult(drillRead.data, current_question.id)
+          : null,
       }}
     />
   );
@@ -361,6 +368,11 @@ function LiveInterview({
       ? step.question.question_type
       : null;
   const formatHint = hintType ? <FormatHintCard type={hintType} /> : undefined;
+  // A live drill shows the latest attempt's result under the stage; the choice itself is spoken, so no buttons.
+  const drillPanel =
+    drill?.latestResult ? (
+      <LiveDrillPanel type={drill.type} result={drill.latestResult} />
+    ) : undefined;
 
   if (phase === "lobby" && liveOpen) {
     return (
@@ -373,6 +385,7 @@ function LiveInterview({
         onFallback={voiceFallback.start}
         fallbackBusy={voiceFallback.busy}
         formatHint={formatHint}
+        drillPanel={drillPanel}
       />
     );
   }
@@ -399,27 +412,21 @@ function LiveInterview({
                 }
               : undefined
           }
-          live={
-            drill
-              ? undefined
-              : {
-                  onJoin: () => {
-                    recorder.stopListening();
-                    setFallbackFailed(false);
-                    setLiveResult({
-                      refusal: null,
-                      joinDisabledUntil: liveResult.joinDisabledUntil,
-                    });
-                    setLiveOpen(true);
-                  },
-                  waitSeconds: liveWaitSeconds,
-                  message: liveMessage,
-                  backHref:
-                    refusal?.kind === "not-found"
-                      ? INTERVIEWS_ROUTE
-                      : undefined,
-                }
-          }
+          live={{
+            onJoin: () => {
+              recorder.stopListening();
+              setFallbackFailed(false);
+              setLiveResult({
+                refusal: null,
+                joinDisabledUntil: liveResult.joinDisabledUntil,
+              });
+              setLiveOpen(true);
+            },
+            waitSeconds: liveWaitSeconds,
+            message: liveMessage,
+            backHref:
+              refusal?.kind === "not-found" ? INTERVIEWS_ROUTE : undefined,
+          }}
           onJoin={() => {
             // A running mic test lets go of the microphone before the room opens (EC3).
             recorder.stopListening();

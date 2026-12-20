@@ -654,9 +654,9 @@
     "semantic_hash": ""
   },
   "src/modules/interviews/constants.ts": {
-    "mtime": 1797733062.9978752,
-    "seen": 1797733131.6247246,
-    "ast_hash": "a4a6df74059e329da3220b0eccfb778e",
+    "mtime": 1797739178.0664592,
+    "seen": 1797739489.049031,
+    "ast_hash": "bf16fb9ed5e70facff445277f1a4a937",
     "semantic_hash": ""
   },
   "src/modules/interviews/queries/interviews.keys.ts": {
@@ -756,9 +756,9 @@
     "semantic_hash": ""
   },
   "src/app/(app)/interviews/_components/ActiveInterview.tsx": {
-    "mtime": 1797733858.3760297,
-    "seen": 1797734102.119098,
-    "ast_hash": "1f6fb895db4f024e35acefc47da049dc",
+    "mtime": 1797739383.7473967,
+    "seen": 1797739489.048689,
+    "ast_hash": "451a9294f8a92c06d7fe47ead2bddd50",
     "semantic_hash": ""
   },
   "docs/features/interviews-answer-flow/plan.md": {
@@ -1818,15 +1818,15 @@
     "semantic_hash": ""
   },
   "src/app/(app)/interviews/_components/LiveCall.tsx": {
-    "mtime": 1797578227.979689,
-    "seen": 1797731322.923183,
-    "ast_hash": "bdf1f0eabe78d9367ebdf8f2471c1166",
+    "mtime": 1797739178.0680418,
+    "seen": 1797739489.0486958,
+    "ast_hash": "07778909e25a2974b13c749a96cf4a34",
     "semantic_hash": ""
   },
   "src/modules/interviews/components/live/LiveCallScreen.tsx": {
-    "mtime": 1797578227.9781823,
-    "seen": 1797731322.9233174,
-    "ast_hash": "8e6a586ce4803706bced7a5c1b697189",
+    "mtime": 1797739182.5746505,
+    "seen": 1797739489.0489712,
+    "ast_hash": "2695e4fa94f21adb74a5961cb64b0e4e",
     "semantic_hash": ""
   },
   "src/modules/interviews/hooks/use-live-call.ts": {
@@ -1866,9 +1866,9 @@
     "semantic_hash": ""
   },
   "tests/modules/interviews/components/live/LiveCallScreen.test.tsx": {
-    "mtime": 1797578247.4394994,
-    "seen": 1797731322.923476,
-    "ast_hash": "2a97e380cf5e04458d058de5aa4f58db",
+    "mtime": 1797739157.63368,
+    "seen": 1797739489.0493534,
+    "ast_hash": "6131f94255f9b4fcd91d1216018aa66a",
     "semantic_hash": ""
   },
   "tests/modules/interviews/hooks/use-live-call.test.tsx": {
@@ -1926,9 +1926,9 @@
     "semantic_hash": ""
   },
   "src/modules/interviews/hooks/use-interview-completion.ts": {
-    "mtime": 1797334068.1347287,
-    "seen": 1797731322.9233487,
-    "ast_hash": "ba4b0d28f47f50c8685dc89e9777f898",
+    "mtime": 1797746635.2129343,
+    "seen": 1797746765.3181005,
+    "ast_hash": "f1a654b75c1fcaf5b0477bd1b7ada56c",
     "semantic_hash": ""
   },
   "src/modules/interviews/hooks/use-voice-fallback.ts": {
@@ -1986,9 +1986,9 @@
     "semantic_hash": ""
   },
   "tests/modules/interviews/hooks/use-interview-completion.test.tsx": {
-    "mtime": 1797334068.1619022,
-    "seen": 1797731322.9234967,
-    "ast_hash": "a223544f18500409a64264ebcc5e9f66",
+    "mtime": 1797746639.5618498,
+    "seen": 1797746765.318268,
+    "ast_hash": "71121911b8a160d6b05c1c6b2681fc52",
     "semantic_hash": ""
   },
   "tests/modules/interviews/hooks/use-voice-fallback.test.tsx": {
@@ -2016,9 +2016,9 @@
     "semantic_hash": ""
   },
   "tests/app/(app)/interviews/_components/ActiveInterview.test.tsx": {
-    "mtime": 1797729713.7127848,
-    "seen": 1797731322.9234405,
-    "ast_hash": "8e9127bff49778e58d707e59261c3454",
+    "mtime": 1797746615.2279232,
+    "seen": 1797746765.3182032,
+    "ast_hash": "09d8b00a91ffffb2ab77c90e1d05229e",
     "semantic_hash": ""
   },
   "src/modules/interviews/components/room/RoomControlBar.tsx": {
@@ -2052,9 +2052,9 @@
     "semantic_hash": ""
   },
   "src/modules/interviews/components/room/DrillResultPanel.tsx": {
-    "mtime": 1797733831.996057,
-    "seen": 1797734102.1193993,
-    "ast_hash": "fb3a8fe9fd0b359d721f7f5728ea49e1",
+    "mtime": 1797739178.066991,
+    "seen": 1797739489.0489798,
+    "ast_hash": "72a3191babefa64f8ec1ee33e491d2ae",
     "semantic_hash": ""
   },
   "src/modules/interviews/components/room/DrillSummary.tsx": {
@@ -2124,9 +2124,9 @@
     "semantic_hash": ""
   },
   "tests/modules/interviews/components/room/DrillResultPanel.test.tsx": {
-    "mtime": 1797729480.5461628,
-    "seen": 1797731322.923477,
-    "ast_hash": "0d9fe65bc1c738032b0e561e31720f42",
+    "mtime": 1797739157.6326785,
+    "seen": 1797739489.049356,
+    "ast_hash": "296e7d02b1e94f502a341d7aa81dbbd7",
     "semantic_hash": ""
   },
   "tests/modules/interviews/components/room/DrillSummary.test.tsx": {
@@ -2163,6 +2163,12 @@
     "mtime": 1797728939.7346518,
     "seen": 1797731322.9235125,
     "ast_hash": "19f45aade9bb1ca7602bcc4fe1fe0fa0",
+    "semantic_hash": ""
+  },
+  "src/modules/interviews/components/live/LiveDrillPanel.tsx": {
+    "mtime": 1797739280.1573765,
+    "seen": 1797739489.0489736,
+    "ast_hash": "9f66d27d9719fd9869cd741d1de0e055",
     "semantic_hash": ""
   }
 }

@@ -20,11 +20,12 @@ type DrillResultPanelProps = {
   /** Moving on is in flight. */
   isMoving: boolean;
   /** This is the drill's last question: moving on finishes the drill. */
-  isLastQuestion: boolean;
-  canRetry: boolean;
-  canNext: boolean;
-  onTryAgain: () => void;
-  onNext: () => void;
+  isLastQuestion?: boolean;
+  canRetry?: boolean;
+  canNext?: boolean;
+  /** Both ways forward are left out for a read-only view (the live call: the candidate says which one out loud). */
+  onTryAgain?: () => void;
+  onNext?: () => void;
 };
 
 /**
@@ -38,9 +39,9 @@ export function DrillResultPanel({
   previousAnswer,
   isChecking,
   isMoving,
-  isLastQuestion,
-  canRetry,
-  canNext,
+  isLastQuestion = false,
+  canRetry = false,
+  canNext = false,
   onTryAgain,
   onNext,
 }: DrillResultPanelProps) {
@@ -100,33 +101,35 @@ export function DrillResultPanel({
             </p>
           )}
 
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11"
-              disabled={!canRetry}
-              onClick={onTryAgain}
-            >
-              {DRILL_RESULT_COPY.tryAgain}
-            </Button>
-            <Button
-              type="button"
-              className="h-11"
-              disabled={!canNext}
-              onClick={onNext}
-            >
-              {isMoving && (
-                <Loader2Icon
-                  aria-hidden
-                  className="animate-spin motion-reduce:animate-none"
-                />
-              )}
-              {isLastQuestion
-                ? DRILL_RESULT_COPY.finish
-                : DRILL_RESULT_COPY.next}
-            </Button>
-          </div>
+          {onTryAgain && onNext && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11"
+                disabled={!canRetry}
+                onClick={onTryAgain}
+              >
+                {DRILL_RESULT_COPY.tryAgain}
+              </Button>
+              <Button
+                type="button"
+                className="h-11"
+                disabled={!canNext}
+                onClick={onNext}
+              >
+                {isMoving && (
+                  <Loader2Icon
+                    aria-hidden
+                    className="animate-spin motion-reduce:animate-none"
+                  />
+                )}
+                {isLastQuestion
+                  ? DRILL_RESULT_COPY.finish
+                  : DRILL_RESULT_COPY.next}
+              </Button>
+            </div>
+          )}
         </>
       )}
     </section>

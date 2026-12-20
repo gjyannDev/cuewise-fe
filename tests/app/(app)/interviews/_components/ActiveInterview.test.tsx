@@ -11,8 +11,9 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ActiveInterview } from "@/app/(app)/interviews/_components/ActiveInterview";
-import { feedbackStartRoute } from "@/modules/interviews/constants";
+import { DRILL_LIVE_COPY, feedbackStartRoute } from "@/modules/interviews/constants";
 import type { Interview } from "@/modules/interviews/types/interviews.types";
+import { drillAttemptReply, drillRead } from "@tests/helpers/drill";
 import { answerResponse, Q1, SESSION_ID } from "@tests/helpers/interviews";
 
 // The devices, the turn and the call are tested on their own. Here they are stand-ins, so what is observed is which
@@ -29,6 +30,8 @@ const mocks = vi.hoisted(() => ({
   openQuestion: null as null | { id: string },
   turnOptions: null as null | Record<string, unknown>,
   drillAnswer: null as unknown,
+  drillRead: undefined as unknown,
+  completionSession: null as unknown,
   format: { shown: true, toggle: vi.fn() },
 }));
 
@@ -39,6 +42,7 @@ vi.mock("next/dynamic", () => ({
       <div>
         live call
         {(props as { formatHint?: ReactNode }).formatHint}
+        {(props as { drillPanel?: ReactNode }).drillPanel}
       </div>
     );
   },
@@ -142,12 +146,15 @@ vi.mock("@/modules/interviews/hooks/use-voice-fallback", () => {
   };
 });
 vi.mock("@/modules/interviews/hooks/use-interview-completion", () => ({
-  useInterviewCompletion: () => ({ complete: mocks.complete }),
+  useInterviewCompletion: (options: { session: unknown }) => {
+    mocks.completionSession = options.session;
+    return { complete: mocks.complete };
+  },
 }));
 vi.mock("@/modules/interviews/queries/interviews.queries", () => ({
   useReadInterviewStatus: () => mocks.readStatus,
   useRefreshInterview: () => vi.fn(),
-  useDrillQuery: () => ({ data: undefined }),
+  useDrillQuery: () => ({ data: mocks.drillRead }),
 }));
 vi.mock("@/modules/interviews/components/room/InterviewLobby", () => ({
   InterviewLobby: ({
@@ -233,6 +240,8 @@ beforeEach(() => {
   mocks.openQuestion = null;
   mocks.tryAgain.mockReset();
   mocks.format = { shown: true, toggle: vi.fn() };
+  mocks.drillRead = undefined;
+  mocks.completionSession = null;
 });
 afterEach(cleanup);
 
@@ -303,11 +312,60 @@ describe("ActiveInterview: a drill (AF4b AC3 to AC6)", () => {
     );
   }
 
-  it("opens a lobby with Join now and without a live call (AC3)", () => {
+  it("opens a lobby with Join now and the live call (AFP1 AC11)", () => {
     renderDrill();
 
     expect(screen.getByRole("button", { name: "Join now" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Join live" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Join live" })).toBeTruthy();
+  });
+
+  it("shows the latest attempt's tip and the spoken choice in the live call, with no buttons (AFP1 AC11)", () => {
+    mocks.drillRead = drillRead([
+      {
+        attempt_number: 1,
+        marked: true,
+        parts: drillAttemptReply().parts,
+        tip: "Say the order you would work in.",
+      },
+    ] as never);
+    renderDrill();
+    joinLive();
+
+    expect(screen.getByText("live call")).toBeTruthy();
+    expect(screen.getByText("Say the order you would work in.")).toBeTruthy();
+    expect(screen.getByText(DRILL_LIVE_COPY.hint)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Next question" })).toBeNull();
+  });
+
+  it("shows the question type's format card in the live call, and not once the candidate hid it (AFP1 F7)", () => {
+    mocks.drillRead = drillRead([]);
+    renderDrill();
+    joinLive();
+
+    expect(screen.getByText(CARD_LINE, { exact: false })).toBeTruthy();
+    cleanup();
+
+    mocks.format = { shown: false, toggle: vi.fn() };
+    renderDrill();
+    joinLive();
+
+    expect(screen.queryByText(CARD_LINE, { exact: false })).toBeNull();
+  });
+
+  it("shows no result panel in the live call before the first attempt (AFP1)", () => {
+    mocks.drillRead = drillRead([]);
+    renderDrill();
+    joinLive();
+
+    expect(screen.queryByText(DRILL_LIVE_COPY.hint)).toBeNull();
+  });
+
+  it("finishes a live drill through a completion that knows it is a drill, so it never opens feedback (AFP1 AC9)", () => {
+    renderDrill();
+    joinLive();
+
+    expect(mocks.completionSession).toMatchObject({ practice_style: "drill" });
   });
 
   it("makes the turn follow the open question, which an interview does not", () => {

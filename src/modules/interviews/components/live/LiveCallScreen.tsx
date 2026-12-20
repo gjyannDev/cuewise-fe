@@ -55,6 +55,8 @@ type LiveCallScreenProps = {
   captions: LiveCaption[];
   /** AF3a: the format card, built by the container; left out when the candidate didn't ask for it. */
   formatHint?: ReactNode;
+  /** AFP1: a drill's latest result, shown above the controls while in the call; left out for an interview. */
+  drillPanel?: ReactNode;
 };
 
 /**
@@ -73,6 +75,7 @@ export function LiveCallScreen({
   visualizer,
   captions,
   formatHint,
+  drillPanel,
 }: LiveCallScreenProps) {
   const { phase, reason } = call;
   const { onLeave, onRejoin, onFallback, fallbackBusy } = actions;
@@ -110,6 +113,25 @@ export function LiveCallScreen({
   }
 
   const inCall = phase === "in-call";
+  const controls = (
+    <RoomControlBar
+      clock={room.clock}
+      camera={camera}
+      speaker={{ muted: mute.speaker, onToggle: mute.onToggleSpeaker }}
+      transcript={{ open: transcript.open, onToggle: () => transcript.onOpenChange(!transcript.open) }}
+      end={{ label: LIVE_LEAVE_LABEL, confirm: false, onEnd: onLeave }}
+      buttons={[
+        {
+          label: LIVE_MIC_LABEL,
+          icon: mute.mic ? <MicOffIcon aria-hidden /> : <MicIcon aria-hidden />,
+          onClick: mute.onToggleMic,
+          pressed: mute.mic,
+          disabled: !inCall,
+          position: "start",
+        },
+      ]}
+    />
+  );
   const status = closing ? null : inCall ? call.agentLabel : LIVE_STATUS_LABELS[phase as keyof typeof LIVE_STATUS_LABELS];
 
   return (
@@ -141,24 +163,13 @@ export function LiveCallScreen({
       closing={closing}
       formatHint={closing ? undefined : formatHint}
       footer={
-        closing ? undefined : (
-          <RoomControlBar
-            clock={room.clock}
-            camera={camera}
-            speaker={{ muted: mute.speaker, onToggle: mute.onToggleSpeaker }}
-            transcript={{ open: transcript.open, onToggle: () => transcript.onOpenChange(!transcript.open) }}
-            end={{ label: LIVE_LEAVE_LABEL, confirm: false, onEnd: onLeave }}
-            buttons={[
-              {
-                label: LIVE_MIC_LABEL,
-                icon: mute.mic ? <MicOffIcon aria-hidden /> : <MicIcon aria-hidden />,
-                onClick: mute.onToggleMic,
-                pressed: mute.mic,
-                disabled: !inCall,
-                position: "start",
-              },
-            ]}
-          />
+        closing ? undefined : drillPanel ? (
+          <div className="flex flex-col gap-3">
+            {drillPanel}
+            {controls}
+          </div>
+        ) : (
+          controls
         )
       }
     />

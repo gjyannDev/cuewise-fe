@@ -41,6 +41,7 @@ type Overrides = {
   actions?: Partial<Props["actions"]>;
   captions?: Props["captions"];
   formatHint?: Props["formatHint"];
+  drillPanel?: Props["drillPanel"];
 };
 
 function renderScreen(o: Overrides = {}) {
@@ -54,6 +55,7 @@ function renderScreen(o: Overrides = {}) {
     visualizer: <div data-testid="visualizer" />,
     captions: o.captions ?? [],
     formatHint: o.formatHint,
+    drillPanel: o.drillPanel,
   };
   const view = render(
     <TooltipProvider>
@@ -112,6 +114,16 @@ describe("LiveCallScreen: the room", () => {
     cleanup();
     renderScreen({ call: { phase: "ended", reason: "no-agent" }, formatHint: <div data-testid="hint" /> });
     expect(screen.queryByTestId("hint")).toBeNull();
+  });
+
+  it("shows a drill's result panel above the controls while in the call, not once the call ended (AFP1 AC11)", () => {
+    renderScreen({ drillPanel: <div data-testid="drill-panel" /> });
+    const panel = screen.getByTestId("drill-panel");
+    const controls = screen.getByRole("group", { name: "Interview controls" });
+    expect(panel.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    renderScreen({ call: { phase: "ended", reason: "no-agent" }, drillPanel: <div data-testid="drill-panel" /> });
+    expect(screen.queryByTestId("drill-panel")).toBeNull();
   });
 
   it("shows the candidate's initials in the tile with no camera stream (EC1, EC2)", () => {
