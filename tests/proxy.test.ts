@@ -62,7 +62,7 @@ describe("proxy: dead session cookie (EC4)", () => {
 
 describe("proxy: signed in", () => {
   it.each([
-    ["user", "/"],
+    ["user", "/dashboard"],
     ["admin", "/admin"],
   ])("sends a %s away from /signin to %s (EC3)", (role, landing) => {
     expect(run("/signin", tokenFor(role)).redirect?.pathname).toBe(landing);
@@ -75,19 +75,63 @@ describe("proxy: signed in", () => {
 
     expect(`${safe?.pathname}${safe?.search}`).toBe("/interviews/2");
     expect(unsafe?.origin).toBe("http://localhost");
-    expect(`${unsafe?.pathname}${unsafe?.search}`).toBe("/");
+    expect(`${unsafe?.pathname}${unsafe?.search}`).toBe("/dashboard");
   });
 
   it("sends a user away from /admin to their landing route (EC7)", () => {
-    expect(run("/admin/users", tokenFor("user")).redirect?.pathname).toBe("/");
+    expect(run("/admin/users", tokenFor("user")).redirect?.pathname).toBe("/dashboard");
   });
 
   it.each([
     ["admin", "/admin/users"],
-    ["user", "/"],
+    ["user", "/dashboard"],
     ["user", "/interviews/3"],
   ])("lets a %s through to %s", (role, path) => {
     expect(run(path, tokenFor(role)).redirect).toBeNull();
+  });
+});
+
+describe("proxy: landing page /", () => {
+  it.each(["/", "/?ref=x"])("lets a signed-out visitor see %s (EC1, EC13)", (path) => {
+    const { redirect, clearsCookie } = run(path);
+
+    expect(redirect).toBeNull();
+    expect(clearsCookie).toBe(false);
+  });
+
+  it.each([
+    ["user", "/dashboard"],
+    ["admin", "/admin"],
+  ])("sends a signed-in %s on to %s (EC2, EC3, EC8)", (role, landing) => {
+    expect(run("/", tokenFor(role)).redirect?.pathname).toBe(landing);
+    expect(run("/?ref=x", tokenFor(role)).redirect?.pathname).toBe(landing);
+  });
+
+  it.each([
+    ["expired token", tokenFor("user", -60)],
+    ["undecodable token", "garbage"],
+  ])("shows the landing page with a dead cookie (%s), clearing it, with no expired=1 (EC4)", (_, token) => {
+    const { redirect, clearsCookie } = run("/", token);
+
+    expect(redirect).toBeNull();
+    expect(clearsCookie).toBe(true);
+  });
+
+  it("keeps /dashboard protected for a signed-out visitor (EC5)", () => {
+    const { redirect } = run("/dashboard");
+
+    expect(redirect?.pathname).toBe("/signin");
+    expect(redirect?.searchParams.get("next")).toBe("/dashboard");
+  });
+
+  it("ends a signed-in /signin?next=/ on the dashboard in two hops, with no loop (EC6)", () => {
+    const token = tokenFor("user");
+    const first = run("/signin?next=%2F", token).redirect;
+    const second = first ? run(`${first.pathname}${first.search}`, token).redirect : null;
+
+    expect(first?.pathname).toBe("/");
+    expect(second?.pathname).toBe("/dashboard");
+    expect(second ? run(second.pathname, token).redirect : "no second hop").toBeNull();
   });
 });
 

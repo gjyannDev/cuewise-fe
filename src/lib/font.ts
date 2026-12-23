@@ -1,4 +1,12 @@
-import { Roboto_Slab, Inter } from "next/font/google";
+import { Roboto_Slab, Inter, Poppins } from "next/font/google";
+
+/** The display face: globals.css points `--display-family` (every heading, `.font-display`) at this variable. */
+export const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-poppins",
+  display: "swap",
+});
 
 export const roboto_slab = Roboto_Slab({
   subsets: ["latin"],

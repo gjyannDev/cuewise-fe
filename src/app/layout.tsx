@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { inter, roboto_slab } from "@/lib/font";
+import { inter, poppins, roboto_slab } from "@/lib/font";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   title: "Cuewise",
-  description: "You're AI Interview Coach",
+  description: "AI mock interviews with feedback on every answer.",
 };
 
 // resizes-content: where supported (Android Chrome) the on-screen keyboard shrinks the layout, so full-height
@@ -21,7 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${roboto_slab.variable} h-full antialiased`}
+      className={`${inter.variable} ${poppins.variable} ${roboto_slab.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <Providers>

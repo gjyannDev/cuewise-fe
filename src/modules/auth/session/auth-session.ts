@@ -12,10 +12,12 @@ export const ACCESS_TOKEN_MAX_AGE_SECONDS = 60 * 60;
 export const SIGNIN_ROUTE = "/signin";
 export const SIGNUP_ROUTE = "/signup";
 const PUBLIC_AUTH_ROUTES = [SIGNIN_ROUTE, SIGNUP_ROUTE];
+export const LANDING_ROUTE = "/";
 
 const ADMIN_ROUTE = "/admin";
-const ROLE_LANDING_ROUTES: Record<string, string> = { admin: ADMIN_ROUTE, user: "/" };
-const DEFAULT_LANDING_ROUTE = "/";
+export const DASHBOARD_ROUTE = "/dashboard";
+const ROLE_LANDING_ROUTES: Record<string, string> = { admin: ADMIN_ROUTE, user: DASHBOARD_ROUTE };
+const DEFAULT_LANDING_ROUTE = DASHBOARD_ROUTE;
 
 function normalizePath(pathname: string) {
   return pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
@@ -32,6 +34,11 @@ export function getRoleLandingRoute(role: string | null | undefined) {
 
 export function isPublicAuthRoute(pathname: string) {
   return PUBLIC_AUTH_ROUTES.includes(normalizePath(pathname));
+}
+
+/** The landing page: public when signed out; proxy.ts sends a signed-in user on to their landing route. */
+export function isPublicMarketingRoute(pathname: string) {
+  return normalizePath(pathname) === LANDING_ROUTE;
 }
 
 /** Optimistic, UI-level rule. The backend still authorizes every API call by the user's DB role. */

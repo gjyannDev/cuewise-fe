@@ -20,7 +20,7 @@ describe("SIDEBAR_BY_ROLE", () => {
   it("lists the user items in order, with Custom Interviewer after AI Mock Interview (AC1, C2 AC5)", () => {
     expect(navOf("user")).toEqual([
       [
-        ["Dashboard", "/"],
+        ["Dashboard", "/dashboard"],
         ["AI Mock Interview", "/interviews"],
         ["Custom Interviewer", "/custom-interviewer"],
         ["History", "/history"],
@@ -71,7 +71,7 @@ describe("SIDEBAR_BY_ROLE", () => {
   });
 
   it("links the brand to each role's landing page", () => {
-    expect(SIDEBAR_BY_ROLE.user.brand.href).toBe("/");
+    expect(SIDEBAR_BY_ROLE.user.brand.href).toBe("/dashboard");
     expect(SIDEBAR_BY_ROLE.admin.brand.href).toBe("/admin");
   });
 });

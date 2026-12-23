@@ -5,6 +5,7 @@ import {
   canRoleAccessRoute,
   getRoleLandingRoute,
   isPublicAuthRoute,
+  isPublicMarketingRoute,
   isTokenExpired,
   readTokenPayload,
   resolveSafeNext,
@@ -16,9 +17,9 @@ const tokenWith = (payload: object) => `${base64url({ alg: "HS256", typ: "JWT" }
 describe("getRoleLandingRoute", () => {
   it.each([
     ["admin", "/admin"],
-    ["user", "/"],
-    [null, "/"],
-    ["unknown-role", "/"],
+    ["user", "/dashboard"],
+    [null, "/dashboard"],
+    ["unknown-role", "/dashboard"],
   ])("sends %s to %s", (role, route) => {
     expect(getRoleLandingRoute(role)).toBe(route);
   });
@@ -66,16 +67,32 @@ describe("resolveSafeNext", () => {
     ["javascript scheme", "javascript:alert(1)"],
   ])("falls back to the role landing route for %s", (_, next) => {
     expect(resolveSafeNext(next, "admin")).toBe("/admin");
-    expect(resolveSafeNext(next, "user")).toBe("/");
+    expect(resolveSafeNext(next, "user")).toBe("/dashboard");
   });
 
   it("does not send a user back to an auth page", () => {
-    expect(resolveSafeNext("/signin", "user")).toBe("/");
+    expect(resolveSafeNext("/signin", "user")).toBe("/dashboard");
   });
 
   it("does not send a user to a route their role can't access", () => {
-    expect(resolveSafeNext("/admin/users", "user")).toBe("/");
+    expect(resolveSafeNext("/admin/users", "user")).toBe("/dashboard");
     expect(resolveSafeNext("/admin/users", "admin")).toBe("/admin/users");
+  });
+
+  it("keeps / as next; proxy then sends a signed-in user on to their landing route (EC6)", () => {
+    expect(resolveSafeNext("/", "user")).toBe("/");
+  });
+});
+
+describe("isPublicMarketingRoute (EC13)", () => {
+  it.each([
+    ["/", true],
+    ["/dashboard", false],
+    ["/signin", false],
+    ["/interviews", false],
+    ["/admin", false],
+  ])("%s -> %s", (path, expected) => {
+    expect(isPublicMarketingRoute(path)).toBe(expected);
   });
 });
 

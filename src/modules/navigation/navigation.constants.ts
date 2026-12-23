@@ -1,5 +1,6 @@
 import { FileQuestion, FileUser, History, LayoutDashboard, ListChecks, MessagesSquare, Users } from "lucide-react";
 
+import { DASHBOARD_ROUTE } from "@/modules/auth/session/auth-session";
 import type { Role } from "@/modules/auth/types/auth.types";
 import type { SidebarConfig } from "@/shared/sidebar/types/sidebar.types";
 
@@ -10,13 +11,13 @@ import type { SidebarConfig } from "@/shared/sidebar/types/sidebar.types";
 const APP_NAME = "Cuewise";
 
 const USER_SIDEBAR: SidebarConfig = {
-  brand: { name: APP_NAME, href: "/" },
+  brand: { name: APP_NAME, href: DASHBOARD_ROUTE },
   sections: [
     {
       key: "main",
       label: "Menu",
       items: [
-        { key: "dashboard", title: "Dashboard", href: "/", icon: LayoutDashboard, description: "Your practice at a glance." },
+        { key: "dashboard", title: "Dashboard", href: DASHBOARD_ROUTE, icon: LayoutDashboard, description: "Your practice at a glance." },
         {
           key: "interviews",
           title: "AI Mock Interview",

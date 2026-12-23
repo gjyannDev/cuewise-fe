@@ -1,22 +1,23 @@
 import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import { DASHBOARD_ROUTE } from "@/modules/auth/session/auth-session";
 import { requireUser } from "@/modules/auth/session/current-user.server";
 
-import { DashboardContainer } from "./_components/DashboardContainer";
+import { DashboardContainer } from "@/app/(app)/_components/DashboardContainer";
 
-export default function Home() {
+export default function DashboardPage() {
   return (
     // The page title lives in the shell header. The session check reads cookies (request-time data), so it streams in
     // behind a boundary shaped like the dashboard.
     <Suspense fallback={<DashboardFallback />}>
-      <HomeContent />
+      <DashboardContent />
     </Suspense>
   );
 }
 
-async function HomeContent() {
-  await requireUser("/");
+async function DashboardContent() {
+  await requireUser(DASHBOARD_ROUTE);
 
   return <DashboardContainer />;
 }

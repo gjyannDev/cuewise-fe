@@ -5,6 +5,7 @@ import {
   canRoleAccessRoute,
   getRoleLandingRoute,
   isPublicAuthRoute,
+  isPublicMarketingRoute,
   isTokenExpired,
   readTokenPayload,
   resolveSafeNext,
@@ -26,6 +27,14 @@ export function proxy(request: NextRequest) {
   if (isPublicAuthRoute(pathname)) {
     if (session) {
       return redirectTo(request, resolveSafeNext(request.nextUrl.searchParams.get("next"), session.role));
+    }
+    return clearCookieIf(NextResponse.next(), hasDeadCookie);
+  }
+
+  // The landing page is for signed-out visitors; a dead cookie here just means "signed out", not "session expired".
+  if (isPublicMarketingRoute(pathname)) {
+    if (session) {
+      return redirectTo(request, getRoleLandingRoute(session.role));
     }
     return clearCookieIf(NextResponse.next(), hasDeadCookie);
   }
