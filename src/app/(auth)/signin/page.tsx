@@ -11,13 +11,13 @@ type SignInPageProps = {
 
 export default function SignInPage({ searchParams }: SignInPageProps) {
   return (
-    <main className="flex min-h-screen items-center justify-center py-12">
+    <div>
       {/* searchParams are request-time data, so with Cache Components they stream in behind a boundary;
           the fallback is the same card without `next`, prerendered into the static shell. */}
       <Suspense fallback={<AuthCard mode="signin" />}>
         <SignInContent searchParams={searchParams} />
       </Suspense>
-    </main>
+    </div>
   );
 }
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 // Mirrors cuewise-be: emails are validated there too; passwords are 8-128 on register, any length up to 128 on login.
 const email = z.email("Enter a valid email address");
 const PASSWORD_MAX = 128;
+export const PASSWORD_MIN = 8;
 
 export const signInFormSchema = z.object({
   email,
@@ -14,7 +15,7 @@ export const signUpFormSchema = z
     email,
     password: z
       .string()
-      .min(8, "Use at least 8 characters")
+      .min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters`)
       .max(PASSWORD_MAX, "Use at most 128 characters"),
     confirmPassword: z.string(),
   })

@@ -1,4 +1,6 @@
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import type { ReactNode } from "react";
+
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 import type {
   FieldValues,
@@ -15,6 +17,8 @@ type PasswordFieldProps<TFieldValues extends FieldValues> = {
   register: UseFormRegister<TFieldValues>;
   registerOptions?: RegisterOptions<TFieldValues, Path<TFieldValues>>;
   error?: string;
+  /** Help shown under the input while there is no error (the error takes its place). */
+  description?: ReactNode;
   disabled?: boolean;
 };
 
@@ -26,8 +30,10 @@ export function PasswordField<TFieldValues extends FieldValues>({
   register,
   registerOptions,
   error,
+  description,
   disabled,
 }: PasswordFieldProps<TFieldValues>) {
+  const descriptionId = description && !error ? `${name}-description` : undefined;
   return (
     <Field className="flex flex-col gap-1">
       {label && (
@@ -44,8 +50,10 @@ export function PasswordField<TFieldValues extends FieldValues>({
         autoComplete={autoComplete}
         className="placeholder:text-sm placeholder:text-placeholder"
         disabled={disabled}
+        aria-describedby={descriptionId}
         {...register(name, registerOptions)}
       />
+      {descriptionId && <FieldDescription id={descriptionId}>{description}</FieldDescription>}
       <FieldError>{error}</FieldError>
     </Field>
   );

@@ -1,11 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { CheckIcon } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { FieldGroup, FieldSet } from "@/components/ui/field";
-import { authFormSchemas } from "@/modules/auth/schemas/auth.schema";
+import { cn } from "@/lib/utils";
+import { authFormSchemas, PASSWORD_MIN } from "@/modules/auth/schemas/auth.schema";
 import type {
   AuthCredentials,
   AuthFormMode,
@@ -37,6 +39,8 @@ export function AuthForm({ mode, isPending, onSubmit }: AuthFormProps) {
     defaultValues: { email: "", password: "", confirmPassword: "" },
   });
   const { errors, isSubmitting } = form.formState;
+  const password = useWatch({ control: form.control, name: "password" });
+  const longEnough = password.length >= PASSWORD_MIN;
   const isBusy = isPending || isSubmitting;
 
   const submit = form.handleSubmit(async ({ email, password }) => {
@@ -73,10 +77,21 @@ export function AuthForm({ mode, isPending, onSubmit }: AuthFormProps) {
           <PasswordField
             name="password"
             label="Password"
-            placeholder={mode === "signup" ? "At least 8 characters" : "Enter your password"}
+            placeholder={mode === "signup" ? "Create a password" : "Enter your password"}
             autoComplete={mode === "signup" ? "new-password" : "current-password"}
             register={form.register}
             error={errors.password?.message}
+            description={
+              mode === "signup" && (
+                <span className={cn("flex items-center gap-1.5 transition-colors", longEnough && "text-foreground")}>
+                  <CheckIcon
+                    aria-hidden
+                    className={cn("size-4 transition-colors", longEnough ? "text-secondary-text" : "text-muted-foreground/50")}
+                  />
+                  At least {PASSWORD_MIN} characters
+                </span>
+              )
+            }
           />
           {mode === "signup" && (
             <PasswordField

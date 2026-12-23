@@ -10,12 +10,12 @@ type SignUpPageProps = {
 
 export default function SignUpPage({ searchParams }: SignUpPageProps) {
   return (
-    <main className="flex min-h-screen items-center justify-center py-12">
+    <div>
       {/* Request-time searchParams stream in behind a boundary (Cache Components). */}
       <Suspense fallback={<AuthCard mode="signup" />}>
         <SignUpContent searchParams={searchParams} />
       </Suspense>
-    </main>
+    </div>
   );
 }
 
