@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "src/app/layout.tsx": {
-    "mtime": 1794835769.9598374,
-    "seen": 1794879784.7013323,
-    "ast_hash": "ab9dc75b923e5619c6a6e95b4ca7a2d9",
+    "mtime": 1797994506.9045262,
+    "seen": 1797994900.0650046,
+    "ast_hash": "dbed1ec81dbf2ba6495cea2966e236fe",
     "semantic_hash": ""
   },
   "src/components/ui/button.tsx": {
@@ -162,9 +162,9 @@
     "semantic_hash": ""
   },
   "src/lib/font.ts": {
-    "mtime": 1793155029.0646892,
-    "seen": 1793161814.6754231,
-    "ast_hash": "f491f7d59a36ab10ff76637e19093383",
+    "mtime": 1797994506.310766,
+    "seen": 1797994900.065123,
+    "ast_hash": "2a910da9f81e7b710e032446968812be",
     "semantic_hash": ""
   },
   "src/shared/forms/CheckboxField.tsx": {
@@ -252,8 +252,8 @@
     "semantic_hash": ""
   },
   "src/app/api/[...path]/route.ts": {
-    "mtime": 1797728690.1867194,
-    "seen": 1797731322.9232006,
+    "mtime": 1797750067.9500177,
+    "seen": 1797993357.3240876,
     "ast_hash": "9af0d3bb0408f043e3c9b9d01802b6f6",
     "semantic_hash": ""
   },
@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "src/modules/auth/session/auth-session.ts": {
-    "mtime": 1793161319.801339,
-    "seen": 1793161814.675431,
-    "ast_hash": "74bab20d89d81bd6a8e2bb5c433d7ec3",
+    "mtime": 1797991904.8735464,
+    "seen": 1797993357.3241794,
+    "ast_hash": "a6d363559faf2da1e4a7d2eff6a9a269",
     "semantic_hash": ""
   },
   "src/modules/auth/session/current-user.server.ts": {
@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "src/proxy.ts": {
-    "mtime": 1793161319.802365,
-    "seen": 1793161814.6754358,
-    "ast_hash": "bc6181eb2d59735d1a4926595a7cabe1",
+    "mtime": 1797991991.131863,
+    "seen": 1797993357.324309,
+    "ast_hash": "47d7d6228668f820de48c3560f509bba",
     "semantic_hash": ""
   },
   "vitest.config.ts": {
@@ -396,8 +396,8 @@
     "semantic_hash": ""
   },
   "tests/app/api/[...path]/route.test.ts": {
-    "mtime": 1797728715.5057182,
-    "seen": 1797731322.9234424,
+    "mtime": 1797750067.9780798,
+    "seen": 1797993357.3243558,
     "ast_hash": "da50cf81fb14e2e92894a0a83f32ca3b",
     "semantic_hash": ""
   },
@@ -450,15 +450,15 @@
     "semantic_hash": ""
   },
   "tests/modules/auth/session/auth-session.test.ts": {
-    "mtime": 1793161319.813975,
-    "seen": 1793161814.6754606,
-    "ast_hash": "9ed48f98f15cdccd1053fe4cc7958a5b",
+    "mtime": 1797991896.4219763,
+    "seen": 1797993357.3243876,
+    "ast_hash": "9caa33fe5e99ab37787d4517bf5e3ea5",
     "semantic_hash": ""
   },
   "tests/proxy.test.ts": {
-    "mtime": 1793161319.813975,
-    "seen": 1793161814.6754627,
-    "ast_hash": "70e96902564481b2f847187cfc94275c",
+    "mtime": 1797991985.0821898,
+    "seen": 1797993357.3244536,
+    "ast_hash": "bd69b53c12c8a370a2c2c3162ea279de",
     "semantic_hash": ""
   },
   "src/app/(app)/_components/AuthedShell.tsx": {
@@ -477,12 +477,6 @@
     "mtime": 1793165595.4037743,
     "seen": 1793180120.6225076,
     "ast_hash": "013e79f685c1bcc77f02f9391b9a3056",
-    "semantic_hash": ""
-  },
-  "src/app/(app)/page.tsx": {
-    "mtime": 1794893599.8203151,
-    "seen": 1796606952.9525847,
-    "ast_hash": "7c9e45b0cd19a88df441c6e9e73a9be0",
     "semantic_hash": ""
   },
   "src/components/ui/avatar.tsx": {
@@ -522,9 +516,9 @@
     "semantic_hash": ""
   },
   "src/modules/navigation/navigation.constants.ts": {
-    "mtime": 1797334068.1447556,
-    "seen": 1797731322.9233902,
-    "ast_hash": "fb86cdc697f6592aaac2a903f9c0add1",
+    "mtime": 1797992032.42361,
+    "seen": 1797993357.3242962,
+    "ast_hash": "1d2a35742f4e811fff667d6e62bcb25d",
     "semantic_hash": ""
   },
   "src/shared/sidebar/AppShell.tsx": {
@@ -576,9 +570,9 @@
     "semantic_hash": ""
   },
   "tests/modules/navigation/navigation.constants.test.ts": {
-    "mtime": 1797334068.170934,
-    "seen": 1797731322.9235249,
-    "ast_hash": "fcac9eb3211db466cfcc5f81790160d7",
+    "mtime": 1797992035.598801,
+    "seen": 1797993357.3244488,
+    "ast_hash": "5a296e4cb6f0685fbb5c2128f64d7cb4",
     "semantic_hash": ""
   },
   "tests/shared/sidebar/utils/get-initials.test.ts": {
@@ -618,15 +612,15 @@
     "semantic_hash": ""
   },
   "src/app/(app)/interviews/page.tsx": {
-    "mtime": 1797729607.1147647,
-    "seen": 1797731322.9231842,
+    "mtime": 1797750067.949019,
+    "seen": 1797993357.3240635,
     "ast_hash": "91c0de45a307fe9bba04882560e45bc4",
     "semantic_hash": ""
   },
   "src/app/(app)/interviews/_components/InterviewsContainer.tsx": {
-    "mtime": 1797733860.9976754,
-    "seen": 1797734102.1191013,
-    "ast_hash": "7e9b2e0d59bc2b8e2c87557920f9bbed",
+    "mtime": 1797750067.9480176,
+    "seen": 1797993357.3240602,
+    "ast_hash": "8f74aa230bc67436aa96656dbd20ddbc",
     "semantic_hash": ""
   },
   "src/components/ui/badge.tsx": {
@@ -654,38 +648,38 @@
     "semantic_hash": ""
   },
   "src/modules/interviews/constants.ts": {
-    "mtime": 1797739178.0664592,
-    "seen": 1797739489.049031,
+    "mtime": 1797750067.9620807,
+    "seen": 1797993357.32424,
     "ast_hash": "bf16fb9ed5e70facff445277f1a4a937",
     "semantic_hash": ""
   },
   "src/modules/interviews/queries/interviews.keys.ts": {
-    "mtime": 1797728699.9806626,
-    "seen": 1797731322.9233627,
+    "mtime": 1797750067.9660792,
+    "seen": 1797993357.3242648,
     "ast_hash": "a01f2fb38cc9a3bf131d951e844b0400",
     "semantic_hash": ""
   },
   "src/modules/interviews/queries/interviews.queries.ts": {
-    "mtime": 1797728701.9647512,
-    "seen": 1797731322.9233642,
+    "mtime": 1797750067.9670804,
+    "seen": 1797993357.324266,
     "ast_hash": "51ca90e6d5dd1e199bfcbaa35a71d1d5",
     "semantic_hash": ""
   },
   "src/modules/interviews/schemas/interviews.schema.ts": {
-    "mtime": 1797728281.3026974,
-    "seen": 1797731322.9233675,
+    "mtime": 1797750067.968078,
+    "seen": 1797993357.3242698,
     "ast_hash": "ed4904f8481df01ebd5e55466709c6f2",
     "semantic_hash": ""
   },
   "src/modules/interviews/services/interviews.services.ts": {
-    "mtime": 1797728709.3187506,
-    "seen": 1797731322.9233687,
+    "mtime": 1797750067.9690783,
+    "seen": 1797993357.3242712,
     "ast_hash": "88de13d5c9760127e57962861c5a2474",
     "semantic_hash": ""
   },
   "src/modules/interviews/types/interviews.types.ts": {
-    "mtime": 1797728955.6406846,
-    "seen": 1797731322.9233723,
+    "mtime": 1797750067.9700787,
+    "seen": 1797993357.3242748,
     "ast_hash": "b122d95c10dc6cc4101268029564f160",
     "semantic_hash": ""
   },
@@ -702,15 +696,15 @@
     "semantic_hash": ""
   },
   "tests/modules/interviews/schemas/interviews.schema.test.ts": {
-    "mtime": 1797728725.9398165,
-    "seen": 1797731322.923506,
+    "mtime": 1797750067.9930835,
+    "seen": 1797993357.3244278,
     "ast_hash": "f5c154719d29b1adb78c34f3da24de51",
     "semantic_hash": ""
   },
   "tests/modules/interviews/services/interviews.services.test.ts": {
-    "mtime": 1797728728.488331,
-    "seen": 1797731322.923507,
-    "ast_hash": "21f2cf913ca72316d533bcd11100ba6a",
+    "mtime": 1797750067.9940832,
+    "seen": 1797993357.324429,
+    "ast_hash": "4f73d01247ef84df6cdcd54ca71415fc",
     "semantic_hash": ""
   },
   "docs/features/interviews-setup-ui/plan.md": {
@@ -756,8 +750,8 @@
     "semantic_hash": ""
   },
   "src/app/(app)/interviews/_components/ActiveInterview.tsx": {
-    "mtime": 1797739383.7473967,
-    "seen": 1797739489.048689,
+    "mtime": 1797750067.9468534,
+    "seen": 1797993357.3240583,
     "ast_hash": "451a9294f8a92c06d7fe47ead2bddd50",
     "semantic_hash": ""
   },
@@ -792,9 +786,9 @@
     "semantic_hash": ""
   },
   "tests/helpers/interviews.ts": {
-    "mtime": 1797728247.5441034,
-    "seen": 1797731322.9234512,
-    "ast_hash": "c3e1759b5c303f12ecf0cb362aa5c582",
+    "mtime": 1797750067.9790802,
+    "seen": 1797993357.3243663,
+    "ast_hash": "7cdcc6fbafcaadf4d11f17002bc32e71",
     "semantic_hash": ""
   },
   "docs/features/interviews-chat-layout/plan.md": {
@@ -1026,8 +1020,8 @@
     "semantic_hash": ""
   },
   "src/modules/interviews/hooks/use-interview-feedback.ts": {
-    "mtime": 1797731114.4747705,
-    "seen": 1797731322.9233499,
+    "mtime": 1797750067.9650812,
+    "seen": 1797993357.3242493,
     "ast_hash": "d8ceefdc315cca746292f09608d1e6a0",
     "semantic_hash": ""
   },
@@ -1068,8 +1062,8 @@
     "semantic_hash": ""
   },
   "src/modules/interviews/components/feedback/FeedbackQuestionAccordion.tsx": {
-    "mtime": 1797729410.4539132,
-    "seen": 1797731322.923309,
+    "mtime": 1797750067.9540186,
+    "seen": 1797993357.3242,
     "ast_hash": "670608e93c300ec167ddfbaf42c427ce",
     "semantic_hash": ""
   },
@@ -1104,14 +1098,14 @@
     "semantic_hash": ""
   },
   "src/modules/interviews/components/history/interview-history-columns.tsx": {
-    "mtime": 1797731080.9499416,
-    "seen": 1797731322.9233165,
+    "mtime": 1797750067.9550185,
+    "seen": 1797993357.3242078,
     "ast_hash": "1e8d1ae9c2e6355636af7370963510b7",
     "semantic_hash": ""
   },
   "src/modules/interviews/components/setup/InterviewConfigForm.tsx": {
-    "mtime": 1797572765.757712,
-    "seen": 1797731322.9233372,
+    "mtime": 1797750067.9620807,
+    "seen": 1797993357.3242342,
     "ast_hash": "008164e54e2e0e0d9f4c07f0090ebdce",
     "semantic_hash": ""
   },
@@ -1122,8 +1116,8 @@
     "semantic_hash": ""
   },
   "src/modules/interviews/utils/format.utils.ts": {
-    "mtime": 1797733083.708403,
-    "seen": 1797733131.6247633,
+    "mtime": 1797750067.9710784,
+    "seen": 1797993357.3242807,
     "ast_hash": "a35249e744b0424104defc99d5b908fb",
     "semantic_hash": ""
   },
@@ -1152,14 +1146,14 @@
     "semantic_hash": ""
   },
   "tests/modules/interviews/utils/feedback.utils.test.ts": {
-    "mtime": 1797413756.0834382,
-    "seen": 1797731322.9235137,
+    "mtime": 1797750067.9960847,
+    "seen": 1797993357.3244362,
     "ast_hash": "67a87c031fc8c4e097274e2945903598",
     "semantic_hash": ""
   },
   "tests/modules/interviews/utils/format.utils.test.ts": {
-    "mtime": 1797731168.8246791,
-    "seen": 1797731322.9235146,
+    "mtime": 1797750067.9960847,
+    "seen": 1797993357.3244376,
     "ast_hash": "c8a3a69f414a8e1b78768ddac90491b4",
     "semantic_hash": ""
   },
@@ -1170,9 +1164,9 @@
     "semantic_hash": ""
   },
   "tests/modules/interviews/utils/interview.utils.test.ts": {
-    "mtime": 1797728305.0611427,
-    "seen": 1797731322.9235168,
-    "ast_hash": "b8f184fd2f67205c9bd12a6b916f6a2d",
+    "mtime": 1797750067.9975884,
+    "seen": 1797993357.3244398,
+    "ast_hash": "d3fa3f166c291474909941fac39fdc76",
     "semantic_hash": ""
   },
   "tests/modules/interviews/utils/stream.utils.test.ts": {
@@ -1458,8 +1452,8 @@
     "semantic_hash": ""
   },
   "src/modules/interviews/hooks/use-interview-turn.ts": {
-    "mtime": 1797733060.2537732,
-    "seen": 1797733131.6247358,
+    "mtime": 1797750067.9660792,
+    "seen": 1797993357.324252,
     "ast_hash": "d2cda4ade300c82101b343896c19e31d",
     "semantic_hash": ""
   },
@@ -1482,8 +1476,8 @@
     "semantic_hash": ""
   },
   "src/modules/interviews/utils/room.utils.ts": {
-    "mtime": 1797733085.4024024,
-    "seen": 1797733131.6247687,
+    "mtime": 1797750067.9720793,
+    "seen": 1797993357.3242872,
     "ast_hash": "6873bb333d3151a0bc94a9e0691686d3",
     "semantic_hash": ""
   },
@@ -1524,8 +1518,8 @@
     "semantic_hash": ""
   },
   "tests/modules/interviews/hooks/use-interview-turn.test.tsx": {
-    "mtime": 1797728846.3318162,
-    "seen": 1797731322.9234977,
+    "mtime": 1797750067.9910848,
+    "seen": 1797993357.3244185,
     "ast_hash": "673b4792d77dd5283c25af917aa9ee26",
     "semantic_hash": ""
   },
@@ -1590,8 +1584,8 @@
     "semantic_hash": ""
   },
   "src/modules/interviews/components/room/InterviewRoom.tsx": {
-    "mtime": 1797572761.18864,
-    "seen": 1797731322.923327,
+    "mtime": 1797750067.959021,
+    "seen": 1797993357.3242223,
     "ast_hash": "06fa8580eb2549d738267836b9bf3392",
     "semantic_hash": ""
   },
@@ -1644,8 +1638,8 @@
     "semantic_hash": ""
   },
   "tests/modules/interviews/components/room/InterviewRoom.test.tsx": {
-    "mtime": 1797572779.187684,
-    "seen": 1797731322.9234822,
+    "mtime": 1797750067.984084,
+    "seen": 1797993357.3244016,
     "ast_hash": "9482b420c7cf93bc1a8cbc4ad83a24b0",
     "semantic_hash": ""
   },
@@ -1710,14 +1704,14 @@
     "semantic_hash": ""
   },
   "src/app/(app)/_components/DashboardContainer.tsx": {
-    "mtime": 1797733875.828371,
-    "seen": 1797734102.1190693,
+    "mtime": 1797750067.9468534,
+    "seen": 1797993357.3240411,
     "ast_hash": "5338ba258ce2ebb45e10aaafb2559ec1",
     "semantic_hash": ""
   },
   "src/modules/interviews/components/dashboard/ContinueInterviewCard.tsx": {
-    "mtime": 1797731080.950943,
-    "seen": 1797731322.9232907,
+    "mtime": 1797750067.951018,
+    "seen": 1797993357.3241882,
     "ast_hash": "b0804b37f0c64499d570d598ddd60da8",
     "semantic_hash": ""
   },
@@ -1734,14 +1728,14 @@
     "semantic_hash": ""
   },
   "src/modules/interviews/components/dashboard/FeedbackSnapshotCard.tsx": {
-    "mtime": 1797733062.9838698,
-    "seen": 1797733131.6246817,
+    "mtime": 1797750067.9520204,
+    "seen": 1797993357.3241923,
     "ast_hash": "0aceecbb7d93375d566762e9cc9abb88",
     "semantic_hash": ""
   },
   "src/modules/interviews/components/dashboard/RecentInterviewsCard.tsx": {
-    "mtime": 1797731080.950943,
-    "seen": 1797731322.923296,
+    "mtime": 1797750067.9530182,
+    "seen": 1797993357.3241935,
     "ast_hash": "19a90971c306f31988a2c8c5cb71a50a",
     "semantic_hash": ""
   },
@@ -1758,8 +1752,8 @@
     "semantic_hash": ""
   },
   "tests/app/(app)/_components/DashboardContainer.test.tsx": {
-    "mtime": 1797733092.4117386,
-    "seen": 1797733131.624822,
+    "mtime": 1797750067.9730785,
+    "seen": 1797993357.3243475,
     "ast_hash": "0fdc24cab2ffc795a61af54eebff3515",
     "semantic_hash": ""
   },
@@ -1818,14 +1812,14 @@
     "semantic_hash": ""
   },
   "src/app/(app)/interviews/_components/LiveCall.tsx": {
-    "mtime": 1797739178.0680418,
-    "seen": 1797739489.0486958,
+    "mtime": 1797750067.949019,
+    "seen": 1797993357.3240619,
     "ast_hash": "07778909e25a2974b13c749a96cf4a34",
     "semantic_hash": ""
   },
   "src/modules/interviews/components/live/LiveCallScreen.tsx": {
-    "mtime": 1797739182.5746505,
-    "seen": 1797739489.0489712,
+    "mtime": 1797750067.9560182,
+    "seen": 1797993357.3242095,
     "ast_hash": "2695e4fa94f21adb74a5961cb64b0e4e",
     "semantic_hash": ""
   },
@@ -1866,8 +1860,8 @@
     "semantic_hash": ""
   },
   "tests/modules/interviews/components/live/LiveCallScreen.test.tsx": {
-    "mtime": 1797739157.63368,
-    "seen": 1797739489.0493534,
+    "mtime": 1797750067.9820788,
+    "seen": 1797993357.3243945,
     "ast_hash": "6131f94255f9b4fcd91d1216018aa66a",
     "semantic_hash": ""
   },
@@ -1926,8 +1920,8 @@
     "semantic_hash": ""
   },
   "src/modules/interviews/hooks/use-interview-completion.ts": {
-    "mtime": 1797746635.2129343,
-    "seen": 1797746765.3181005,
+    "mtime": 1797750067.9640796,
+    "seen": 1797993357.3242483,
     "ast_hash": "f1a654b75c1fcaf5b0477bd1b7ada56c",
     "semantic_hash": ""
   },
@@ -1944,8 +1938,8 @@
     "semantic_hash": ""
   },
   "tests/app/(app)/history/_components/HistoryContainer.test.tsx": {
-    "mtime": 1797733095.1483257,
-    "seen": 1797733131.6248243,
+    "mtime": 1797750067.9740806,
+    "seen": 1797993357.3243499,
     "ast_hash": "0a1f7d88635f8a0f462be5877d73a87f",
     "semantic_hash": ""
   },
@@ -1956,8 +1950,8 @@
     "semantic_hash": ""
   },
   "tests/modules/interviews/components/dashboard/RecentInterviewsCard.test.tsx": {
-    "mtime": 1797731168.8246791,
-    "seen": 1797731322.923473,
+    "mtime": 1797750067.980082,
+    "seen": 1797993357.32439,
     "ast_hash": "fe0232198f29afcff95a936e212a2f29",
     "semantic_hash": ""
   },
@@ -1968,26 +1962,26 @@
     "semantic_hash": ""
   },
   "tests/modules/interviews/components/room/InterviewTitleBar.test.tsx": {
-    "mtime": 1797728304.8183136,
-    "seen": 1797731322.9234834,
-    "ast_hash": "312ce829f4369999015addd7dbe7d43c",
+    "mtime": 1797750067.9850826,
+    "seen": 1797993357.324403,
+    "ast_hash": "eff82ce354db041c90d5a58453049f95",
     "semantic_hash": ""
   },
   "tests/modules/interviews/components/setup/CustomInterviewForm.test.tsx": {
-    "mtime": 1797572785.4859316,
-    "seen": 1797731322.9234896,
+    "mtime": 1797750067.9870853,
+    "seen": 1797993357.324409,
     "ast_hash": "a592898d5dc60b1ebe6629ce78954821",
     "semantic_hash": ""
   },
   "tests/modules/interviews/components/setup/InterviewConfigForm.test.tsx": {
-    "mtime": 1797578308.8382964,
-    "seen": 1797731322.9234912,
+    "mtime": 1797750067.9880834,
+    "seen": 1797993357.3244114,
     "ast_hash": "92885e5299fae1713c37827e0dc20aad",
     "semantic_hash": ""
   },
   "tests/modules/interviews/hooks/use-interview-completion.test.tsx": {
-    "mtime": 1797746639.5618498,
-    "seen": 1797746765.318268,
+    "mtime": 1797750067.9900832,
+    "seen": 1797993357.3244176,
     "ast_hash": "71121911b8a160d6b05c1c6b2681fc52",
     "semantic_hash": ""
   },
@@ -1998,8 +1992,8 @@
     "semantic_hash": ""
   },
   "tests/modules/interviews/queries/interviews.queries.test.tsx": {
-    "mtime": 1797728721.533069,
-    "seen": 1797731322.9235048,
+    "mtime": 1797750067.9920833,
+    "seen": 1797993357.3244267,
     "ast_hash": "bf7a4a5af2737dcbcff2ec0be92a8a11",
     "semantic_hash": ""
   },
@@ -2016,9 +2010,9 @@
     "semantic_hash": ""
   },
   "tests/app/(app)/interviews/_components/ActiveInterview.test.tsx": {
-    "mtime": 1797746615.2279232,
-    "seen": 1797746765.3182032,
-    "ast_hash": "09d8b00a91ffffb2ab77c90e1d05229e",
+    "mtime": 1797750067.976079,
+    "seen": 1797993357.3243525,
+    "ast_hash": "805179bf5fd9f8e6d8cea4020f510228",
     "semantic_hash": ""
   },
   "src/modules/interviews/components/room/RoomControlBar.tsx": {
@@ -2028,8 +2022,8 @@
     "semantic_hash": ""
   },
   "src/modules/interviews/components/room/RoomFrame.tsx": {
-    "mtime": 1797572763.6078205,
-    "seen": 1797731322.9233327,
+    "mtime": 1797750067.96008,
+    "seen": 1797993357.324229,
     "ast_hash": "f8eb03ba78b0b98541061222116e2dbc",
     "semantic_hash": ""
   },
@@ -2040,135 +2034,243 @@
     "semantic_hash": ""
   },
   "tests/modules/interviews/components/room/RoomFrame.test.tsx": {
-    "mtime": 1797572783.3425164,
-    "seen": 1797731322.923488,
+    "mtime": 1797750067.9860847,
+    "seen": 1797993357.324408,
     "ast_hash": "af415380d5df0bbee3c2083f21b2939a",
     "semantic_hash": ""
   },
   "src/modules/interviews/components/feedback/FeedbackFormatBreakdown.tsx": {
-    "mtime": 1797729480.184693,
-    "seen": 1797731322.923299,
-    "ast_hash": "b3a3c20c7e6640ad29836a648bd219f1",
+    "mtime": 1797750067.9530182,
+    "seen": 1797993357.3241968,
+    "ast_hash": "464b0c433f79d283c389584aedf3b714",
     "semantic_hash": ""
   },
   "src/modules/interviews/components/room/DrillResultPanel.tsx": {
-    "mtime": 1797739178.066991,
-    "seen": 1797739489.0489798,
-    "ast_hash": "72a3191babefa64f8ec1ee33e491d2ae",
+    "mtime": 1797750067.9570186,
+    "seen": 1797993357.3242135,
+    "ast_hash": "e9aa84072a90faf067a129c91a8e0bec",
     "semantic_hash": ""
   },
   "src/modules/interviews/components/room/DrillSummary.tsx": {
-    "mtime": 1797733830.3596845,
-    "seen": 1797734102.1194024,
-    "ast_hash": "babb9fb93a5e760276ac52572a5c4c70",
+    "mtime": 1797750067.9580183,
+    "seen": 1797993357.3242147,
+    "ast_hash": "98ac6c11531118eea6caa88512eeef52",
     "semantic_hash": ""
   },
   "src/modules/interviews/components/room/FormatHintCard.tsx": {
-    "mtime": 1797648915.9839518,
-    "seen": 1797731322.9233232,
-    "ast_hash": "410739182c11a47ac4c57d3ad7a4a6b2",
+    "mtime": 1797750067.9580183,
+    "seen": 1797993357.3242176,
+    "ast_hash": "951b6787f8668ee4816f341e4afaaedb",
     "semantic_hash": ""
   },
   "src/modules/interviews/components/setup/DrillSetupForm.tsx": {
-    "mtime": 1797733834.2086124,
-    "seen": 1797734102.1194394,
-    "ast_hash": "b7495931788cac81e8e9e3dd1fb4e10b",
+    "mtime": 1797750067.9610798,
+    "seen": 1797993357.3242333,
+    "ast_hash": "68b889991c5edd2dc22531d853d0d317",
     "semantic_hash": ""
   },
   "src/modules/interviews/hooks/use-drill-answer.ts": {
-    "mtime": 1797733850.0004923,
-    "seen": 1797734102.119459,
+    "mtime": 1797750067.9630785,
+    "seen": 1797993357.3242426,
     "ast_hash": "9b5a4f1c3d0b194982d5611c3f8d96a5",
     "semantic_hash": ""
   },
   "src/modules/interviews/hooks/use-format-card-preference.ts": {
-    "mtime": 1797728780.418185,
-    "seen": 1797731322.9233465,
-    "ast_hash": "a20b2a078f4a159711825265fb6af78d",
+    "mtime": 1797750067.9640796,
+    "seen": 1797993357.3242457,
+    "ast_hash": "16fa7d42cc2a8b1b084631c9420559f0",
     "semantic_hash": ""
   },
   "src/modules/interviews/utils/drill.utils.ts": {
-    "mtime": 1797733081.337188,
-    "seen": 1797733131.6247609,
-    "ast_hash": "729578390ca0074b6ecd073425b5d47b",
+    "mtime": 1797750067.9700787,
+    "seen": 1797993357.3242784,
+    "ast_hash": "5e9d3e4f99e8ff34e8c8c6c88a9bf25a",
     "semantic_hash": ""
   },
   "tests/app/(app)/interviews/[id]/feedback/_components/FeedbackContainer.test.tsx": {
-    "mtime": 1797733097.5585303,
-    "seen": 1797733131.6248257,
+    "mtime": 1797750067.9750793,
+    "seen": 1797993357.324351,
     "ast_hash": "60a29bea674dd79e6e20f6b7352c076d",
     "semantic_hash": ""
   },
   "tests/app/(app)/interviews/_components/InterviewsContainer.test.tsx": {
-    "mtime": 1797733103.5622725,
-    "seen": 1797733131.624828,
-    "ast_hash": "8afe9c58e853bcf19a1adceaeddef44a",
+    "mtime": 1797750067.977079,
+    "seen": 1797993357.3243535,
+    "ast_hash": "0d1080c80210ad69eb090415d4389f51",
     "semantic_hash": ""
   },
   "tests/helpers/drill.ts": {
-    "mtime": 1797728928.3116276,
-    "seen": 1797731322.923449,
-    "ast_hash": "5a84b976356e1274bba73a947f963e77",
+    "mtime": 1797750067.9780798,
+    "seen": 1797993357.3243637,
+    "ast_hash": "88f9267e44953098fe3b09b173237864",
     "semantic_hash": ""
   },
   "tests/helpers/format-parts.backend.ts": {
-    "mtime": 1797572771.9861178,
-    "seen": 1797731322.92345,
+    "mtime": 1797750067.9790802,
+    "seen": 1797993357.3243654,
     "ast_hash": "dbcad9149bdbf14de42b2fc8d0d8d47f",
     "semantic_hash": ""
   },
   "tests/modules/interviews/components/feedback/FeedbackFormatBreakdown.test.tsx": {
-    "mtime": 1797729418.1643608,
-    "seen": 1797731322.9234738,
+    "mtime": 1797750067.9810786,
+    "seen": 1797993357.3243914,
     "ast_hash": "666f1a188e068453bfa3b858206c66e5",
     "semantic_hash": ""
   },
   "tests/modules/interviews/components/room/DrillResultPanel.test.tsx": {
-    "mtime": 1797739157.6326785,
-    "seen": 1797739489.049356,
-    "ast_hash": "296e7d02b1e94f502a341d7aa81dbbd7",
+    "mtime": 1797750067.9820788,
+    "seen": 1797993357.324396,
+    "ast_hash": "ab84304e220e856681b43235bf4c5ab6",
     "semantic_hash": ""
   },
   "tests/modules/interviews/components/room/DrillSummary.test.tsx": {
-    "mtime": 1797730958.248561,
-    "seen": 1797731322.9234776,
-    "ast_hash": "cac68e7cf1fb190b3585db0b31f4128c",
+    "mtime": 1797750067.983084,
+    "seen": 1797993357.3243968,
+    "ast_hash": "322a17bedad669b34af081c8fcea0888",
     "semantic_hash": ""
   },
   "tests/modules/interviews/components/room/FormatHintCard.test.tsx": {
-    "mtime": 1797565223.0792556,
-    "seen": 1797731322.9234788,
+    "mtime": 1797750067.984084,
+    "seen": 1797993357.324398,
     "ast_hash": "16f4813d764bb651ac6269468c41f538",
     "semantic_hash": ""
   },
   "tests/modules/interviews/components/setup/DrillSetupForm.test.tsx": {
-    "mtime": 1797729353.539894,
-    "seen": 1797731322.9234903,
-    "ast_hash": "82380488555d0c767c0343a3f5d16c4a",
+    "mtime": 1797750067.9870853,
+    "seen": 1797993357.3244104,
+    "ast_hash": "588770feb8e08dce608929a1a1cd12c3",
     "semantic_hash": ""
   },
   "tests/modules/interviews/hooks/use-drill-answer.test.tsx": {
-    "mtime": 1797733062.9828691,
-    "seen": 1797733131.624885,
+    "mtime": 1797750067.9890845,
+    "seen": 1797993357.324414,
     "ast_hash": "7b26a388565c709bdac8691362c5620c",
     "semantic_hash": ""
   },
   "tests/modules/interviews/hooks/use-format-card-preference.test.tsx": {
-    "mtime": 1797728769.9454718,
-    "seen": 1797731322.9234958,
-    "ast_hash": "c795a65bb1a4ba22c9872d826e73f950",
+    "mtime": 1797750067.9890845,
+    "seen": 1797993357.3244164,
+    "ast_hash": "d3d86ef4af131159323da97fc8aff3f8",
     "semantic_hash": ""
   },
   "tests/modules/interviews/utils/drill.utils.test.ts": {
-    "mtime": 1797728939.7346518,
-    "seen": 1797731322.9235125,
-    "ast_hash": "19f45aade9bb1ca7602bcc4fe1fe0fa0",
+    "mtime": 1797750067.995085,
+    "seen": 1797993357.324435,
+    "ast_hash": "79b234b95d2b815308fb26b051d9f05e",
     "semantic_hash": ""
   },
   "src/modules/interviews/components/live/LiveDrillPanel.tsx": {
-    "mtime": 1797739280.1573765,
-    "seen": 1797739489.0489736,
-    "ast_hash": "9f66d27d9719fd9869cd741d1de0e055",
+    "mtime": 1797750067.9570186,
+    "seen": 1797993357.3242104,
+    "ast_hash": "63d3b1b643feddc768a470df4863d083",
+    "semantic_hash": ""
+  },
+  "src/app/(app)/dashboard/page.tsx": {
+    "mtime": 1797992024.002563,
+    "seen": 1797993357.324049,
+    "ast_hash": "c5e8b462f358e6e5f157314c9332e7af",
+    "semantic_hash": ""
+  },
+  "src/app/(marketing)/_components/FeedbackSection.tsx": {
+    "mtime": 1797994630.5650828,
+    "seen": 1797994900.0649745,
+    "ast_hash": "e654c57f517dcecd6b913be729fff81a",
+    "semantic_hash": ""
+  },
+  "src/app/(marketing)/_components/HeroSection.tsx": {
+    "mtime": 1797994620.107216,
+    "seen": 1797994900.064978,
+    "ast_hash": "1a5fe64ad699e0b547581afb45df1406",
+    "semantic_hash": ""
+  },
+  "src/app/(marketing)/_components/LandingSection.tsx": {
+    "mtime": 1797994638.2201402,
+    "seen": 1797994900.0649805,
+    "ast_hash": "ce5d3659745f60d3885bab1067b3fa77",
+    "semantic_hash": ""
+  },
+  "src/app/(marketing)/_components/MarketingMenu.tsx": {
+    "mtime": 1797992243.8014758,
+    "seen": 1797993357.3240829,
+    "ast_hash": "f00658d3792831faab93231d4cbc6067",
+    "semantic_hash": ""
+  },
+  "src/app/(marketing)/_components/MarketingNav.tsx": {
+    "mtime": 1797992243.222293,
+    "seen": 1797993357.3240843,
+    "ast_hash": "43356b02057c7901fcd8f4529b4ffbc8",
+    "semantic_hash": ""
+  },
+  "src/app/(marketing)/page.tsx": {
+    "mtime": 1797994669.8989906,
+    "seen": 1797994900.0649903,
+    "ast_hash": "a0473bac2f63bb8d14ae8cd57bc4c9ed",
+    "semantic_hash": ""
+  },
+  "src/modules/marketing/constants.ts": {
+    "mtime": 1797994603.011239,
+    "seen": 1797994900.0653603,
+    "ast_hash": "e15531669799eefc5a1591b679966493",
+    "semantic_hash": ""
+  },
+  "tests/app/(marketing)/page.test.tsx": {
+    "mtime": 1797993141.736569,
+    "seen": 1797993357.324355,
+    "ast_hash": "fb91ced98c2162c236dc01ed1207c7e6",
+    "semantic_hash": ""
+  },
+  "docs/features/landing-page/plan.md": {
+    "mtime": 1797991735.9669597,
+    "seen": 1797993357.3245218,
+    "ast_hash": "8484e48690696fbd37be6de7778eacb3",
+    "semantic_hash": ""
+  },
+  "docs/features/landing-page/spec.md": {
+    "mtime": 1797991388.7670932,
+    "seen": 1797993357.3245227,
+    "ast_hash": "0aa1f1e3f36333716b189361285145ab",
+    "semantic_hash": ""
+  },
+  "docs/features/landing-page/task.md": {
+    "mtime": 1797994890.251679,
+    "seen": 1797994900.0657861,
+    "ast_hash": "91e14b1d64f5a65e13c3b56028da525b",
+    "semantic_hash": ""
+  },
+  "src/app/(marketing)/_components/ScreenshotFrame.tsx": {
+    "mtime": 1797994590.5737324,
+    "seen": 1797994900.0649877,
+    "ast_hash": "b112da06ed9ce4f025556afba1696ca2",
+    "semantic_hash": ""
+  },
+  "docs/features/landing-page/learnings.md": {
+    "mtime": 1797993397.4618573,
+    "seen": 1797994900.0657797,
+    "ast_hash": "b9476daa54f7082a2aa6c328e0fc90e4",
+    "semantic_hash": ""
+  },
+  "public/landing/dashboard.webp": {
+    "mtime": 1797994469.9063027,
+    "seen": 1797994900.0658035,
+    "ast_hash": "e350b20c4f7fb9f74eb2a522c5d1668c",
+    "semantic_hash": ""
+  },
+  "public/landing/feedback.webp": {
+    "mtime": 1797994469.8798585,
+    "seen": 1797994900.0658052,
+    "ast_hash": "6a6b8274dffc2be3e3d5a61c8753b443",
+    "semantic_hash": ""
+  },
+  "public/landing/room.webp": {
+    "mtime": 1797994469.831201,
+    "seen": 1797994900.0658066,
+    "ast_hash": "81370ec34027c05d82c8d35e60df18aa",
+    "semantic_hash": ""
+  },
+  "public/landing/setup.webp": {
+    "mtime": 1797994469.8544352,
+    "seen": 1797994900.0658083,
+    "ast_hash": "23bcd8d826cc8ac316fca242bb876677",
     "semantic_hash": ""
   }
 }
