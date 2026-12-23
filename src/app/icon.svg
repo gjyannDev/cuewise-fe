@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The wordmark's four level bars in brand violet on a transparent ground. Every edge is on an even unit, so at 16px
+       each bar and gap is a whole 2px and the tab icon stays sharp. -->
+  <g fill="#818CF8">
+    <rect x="2" y="10" width="4" height="12" rx="2"/>
+    <rect x="10" y="2" width="4" height="28" rx="2"/>
+    <rect x="18" y="6" width="4" height="20" rx="2"/>
+    <rect x="26" y="4" width="4" height="24" rx="2"/>
+  </g>
+</svg>
