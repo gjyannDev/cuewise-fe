@@ -7,7 +7,7 @@ export function AppShellSkeleton() {
   return (
     <div className="flex min-h-svh w-full" aria-busy="true">
       <span className="sr-only">Loading…</span>
-      <div className="hidden w-64 shrink-0 flex-col gap-2 border-r bg-sidebar p-2 md:flex">
+      <div className="dark hidden w-64 shrink-0 flex-col gap-2 bg-background p-2 md:flex">
         <Skeleton className="h-12 w-full" />
         {Array.from({ length: NAV_PLACEHOLDERS }, (_, index) => (
           <Skeleton key={index} className="h-8 w-full" />
